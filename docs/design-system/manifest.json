@@ -1,0 +1,185 @@
+{
+  "manifestVersion": 3,
+  "name": "Catraca Design System",
+  "namespace": "Catraca",
+  "files": [
+    "assets/Ilustracoes/README.md",
+    "assets/Logos/README.md",
+    "components/AcessoNegado/README.md",
+    "components/Aviso/README.md",
+    "components/BarraTopo/README.md",
+    "components/Botao/README.md",
+    "components/CampoBusca/README.md",
+    "components/CampoTexto/README.md",
+    "components/CardEvento/README.md",
+    "components/CardIngresso/README.md",
+    "components/Cartaz/README.md",
+    "components/Checkin/README.md",
+    "components/ConfirmarCancelamento/README.md",
+    "components/EventoDestaque/README.md",
+    "components/LinhaEvento/README.md",
+    "components/Logo/README.md",
+    "components/PainelEvento/README.md",
+    "components/SituacaoEvento/README.md",
+    "components/StatusIngresso/README.md",
+    "components/bundle.css",
+    "fonts/Archivo-latin-ext.woff2",
+    "fonts/Archivo-latin.woff2",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "AcessoNegado",
+      "group": "Organizador",
+      "summary": "Tela para endereço sem permissão."
+    },
+    {
+      "name": "Aviso",
+      "group": "Status",
+      "summary": "Mensagens de resultado, esgotado e lista vazia."
+    },
+    {
+      "name": "BarraTopo",
+      "group": "Navegação",
+      "summary": "Navegação para visitante, participante e organizador."
+    },
+    {
+      "name": "Botao",
+      "group": "Ações",
+      "summary": "Ação que o usuário dispara."
+    },
+    {
+      "name": "CampoBusca",
+      "group": "Formulários",
+      "summary": "Busca da vitrine, por nome ou local."
+    },
+    {
+      "name": "CampoTexto",
+      "group": "Formulários",
+      "summary": "Campo com rótulo, dica e erro."
+    },
+    {
+      "name": "CardEvento",
+      "group": "Eventos",
+      "summary": "Evento na grade da vitrine."
+    },
+    {
+      "name": "CardIngresso",
+      "group": "Ingressos",
+      "summary": "Ingresso em Meus ingressos, com status e código."
+    },
+    {
+      "name": "Cartaz",
+      "group": "Eventos",
+      "summary": "Imagem do evento montada com a data, em seis variações."
+    },
+    {
+      "name": "Checkin",
+      "group": "Organizador",
+      "summary": "Campo de código e resposta na entrada do evento."
+    },
+    {
+      "name": "ConfirmarCancelamento",
+      "group": "Organizador",
+      "summary": "Pedido de confirmação antes de cancelar."
+    },
+    {
+      "name": "EventoDestaque",
+      "group": "Eventos",
+      "summary": "Cartaz grande com canhoto picotado."
+    },
+    {
+      "name": "LinhaEvento",
+      "group": "Organizador",
+      "summary": "Evento na lista Meus eventos."
+    },
+    {
+      "name": "Logo",
+      "group": "Marca",
+      "summary": "Símbolo da catraca de três braços com o nome em Archivo 900, largura 120%."
+    },
+    {
+      "name": "PainelEvento",
+      "group": "Organizador",
+      "summary": "Os seis números do evento e a ocupação."
+    },
+    {
+      "name": "SituacaoEvento",
+      "group": "Status",
+      "summary": "Selo com a situação do evento."
+    },
+    {
+      "name": "StatusIngresso",
+      "group": "Status",
+      "summary": "Selo com o status do ingresso."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "simbolo.svg",
+        "simbolo-fundo-escuro.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/simbolo.svg",
+          "id": "0ef7b265865e7ffcd69e7ad24fad5e87"
+        },
+        {
+          "path": "assets/Logos/simbolo-fundo-escuro.svg",
+          "id": "e94f33120d19ca6302c6d31b8f6eb629"
+        }
+      ]
+    },
+    {
+      "name": "Ilustracoes",
+      "tile": "l",
+      "order": [
+        "entrada.svg",
+        "acesso-negado.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Ilustracoes/entrada.svg",
+          "id": "35ea40078c385092fe55584fc83a2f35"
+        },
+        {
+          "path": "assets/Ilustracoes/acesso-negado.svg",
+          "id": "8580473fb5afc484b13fafa934afb268"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Ilustracoes/acesso-negado.svg": {
+        "store": "blob",
+        "id": "8580473fb5afc484b13fafa934afb268",
+        "bytes": 584,
+        "type": "image/svg+xml"
+      },
+      "assets/Ilustracoes/entrada.svg": {
+        "store": "blob",
+        "id": "35ea40078c385092fe55584fc83a2f35",
+        "bytes": 1782,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/simbolo-fundo-escuro.svg": {
+        "store": "blob",
+        "id": "e94f33120d19ca6302c6d31b8f6eb629",
+        "bytes": 278,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/simbolo.svg": {
+        "store": "blob",
+        "id": "0ef7b265865e7ffcd69e7ad24fad5e87",
+        "bytes": 278,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 2922
+  }
+}
