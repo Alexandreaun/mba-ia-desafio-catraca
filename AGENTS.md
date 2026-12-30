@@ -12,7 +12,7 @@
 - `src/main.ts` is the composition root and the only place that wires concrete infra classes.
 - `process.env` is only allowed in `src/config/env.ts`.
 - Handlers validate input and call use cases; handlers do not catch errors.
-- Run `./scripts/run-gates.mjs` before declaring backend work done.
+- Run `.claude/skills/clean-arch/scripts/run-gates.mjs` after implementing or changing any backend feature, and again before declaring backend work done. Fix any failing gate before moving on.
 - Use the provided gates and linters. Do not create replacement gates.
 
 ## Frontend Tests
@@ -27,7 +27,7 @@
 - Use the design system tokens in `docs/design-system/tokens/catraca-tokens.html` for any page, component, or visual element.
 - Pages are already designed and styled. Check `docs/design-system/pages/catraca-pages.html` for de list of pages.
 - Style with Tailwind utility classes and the primitives in `docs/design-system/components/`.
-- `apps/web/app/global.css` is reserved for design tokens (`@theme inline`) and a minimal set of truly global rules. Do not acumulate component or page styles there - add only what cannot be expressed via Tailwind utilities or primitives.
+- `apps/web/app/globals.css` is reserved for design tokens (`@theme inline`) and a minimal set of truly global rules. Do not acumulate component or page styles there - add only what cannot be expressed via Tailwind utilities or primitives.
 
 ## Code Style
 
@@ -41,5 +41,10 @@
 ## Tests And Logs
 
 - Every new backend function gets a test; bug fixes get a regression test.
+- Run backend tests with `npm --workspace @catraca/backend run test`.
 - Mock external I/O with named fake classes, not inline stubs.
 - Use structured JSON for observability logs and plain text for CLI output.
+
+## Rules
+
+- NEVER create temp files in the project root, such as playwright tests files, scripts.
