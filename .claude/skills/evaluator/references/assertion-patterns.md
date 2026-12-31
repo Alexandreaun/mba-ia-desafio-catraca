@@ -75,7 +75,7 @@ Phrasings:
 - `<N> rows in <table>`
 - `zero rows in <table>` [`for <column> = <value>`]
 
-Translation: `SELECT count(*) FROM <table> [WHERE ...] === <N>`. The `WHERE` clause is built from the `for` predicate (handle resolution allowed: `for owner_id = alice.id` resolves alice's id from Persistent state).
+Translation: `SELECT count(*) FROM <table> [WHERE ...] === <N>`. The `WHERE` clause is built from the `for` predicate (handle resolution allowed: `for organizer_id = org-a.id` resolves org-a's id from Persistent state).
 
 ### Row values
 
@@ -103,7 +103,7 @@ Translation: `SELECT count(*) ... === 0`.
 
 Phrasings:
 - `the file at <path> exists`
-- `<path> is a non-empty <type>` (e.g., `JPEG`, `PNG`, `MP4`)
+- `<path> is a non-empty <type>` (e.g., `JSON`, `CSV`, `PNG`)
 
 Translation: `stat(path)` succeeds and `size > 0`. For typed content, a magic-byte sniff or `file <path>` confirms the type.
 

@@ -13,9 +13,9 @@ The skill **does not** verify contract items itself (that is the evaluator's job
 
 Free-form. The skill figures out what was passed. Any combination works:
 
-- A feature identifier: `F09`, `Video Upload`, or similar.
-- A feature folder: `docs/F09-in-video-transcription-search/`, `./F09/`, etc.
-- A file inside the feature folder: `docs/F09-in-video-transcription-search/spec.md`.
+- A feature identifier: `F01`, `Autenticação e Controle de Acesso`, or similar.
+- A feature folder: `docs/F01-autenticacao-e-controle-de-acesso/`, `./F01/`, etc.
+- A file inside the feature folder: `docs/F01-autenticacao-e-controle-de-acesso/spec.md`.
 - A PRD path: `@docs/PRD.md`, `docs/PRD.md`, `@PRD.md`.
 - An optional `progress-path=<path>` pointing at the project's `prd_progress.json`. If omitted, the skill searches up from CWD (max 4 levels) for the nearest one. See **PROGRESS TRACKING**.
 - Extra natural-language instructions appended anywhere (see **Overrides**).
@@ -34,6 +34,21 @@ The skill only needs to locate three feature files and one reference source:
   - **Phase status, Missing from spec, Regressions, Deviations, Soft-fails, Pre-existing failures, Overrides applied, Overrides ignored, Abort reason (if any)**.
 
 No files are written besides code changes and commit objects. The chat report is ephemeral.
+
+---
+
+## PROJECT CONVENTIONS
+
+This project's `CLAUDE.md` takes precedence over the generic steps below. In particular:
+
+- **Features** come from `docs/PRD.md` (F01–F07); folders follow `docs/<ID>-<kebab-name>/` as `spec-writer` generates them (e.g., `docs/F01-autenticacao-e-controle-de-acesso/`). Dependencies and waves live in PRD §8 "Dependency Graph"; F01 is the foundation feature (scaffolding, DB/ORM, user schema, auth/session middleware, idempotent seed).
+- **Environment**: bring it up with `./scripts/init.sh` before starting; stop with `./scripts/stop.sh`. Never run app dev servers directly — every "run the dev server" step below means "use `./scripts/init.sh`".
+- **Backend phases** (`apps/backend`, Fastify + Prisma): load the `clean-arch` skill first; respect `domain/` ← `usecase/` ← `infra/`, with `src/main.ts` as the only composition root and `process.env` read only in `src/config/env.ts`. After every backend phase, and again in Step 6.1, run `node .claude/skills/clean-arch/scripts/run-gates.mjs`; a failing gate is a hard fail. Do not create replacement gates.
+- **Validation commands**: `npm run lint`, `npm run typecheck`, `npm --workspace @catraca/backend run test` (root `package.json`).
+- **Frontend phases** (`apps/web`, Next.js): load `tailwindcss-advanced-layouts`; use the tokens in `docs/design-system/tokens/catraca-tokens.html`, the primitives in `docs/design-system/components/`, and match the designed pages in `docs/design-system/pages/catraca-pages.html`. Keep `apps/web/app/globals.css` limited to tokens.
+- **Browser-driven checks** (`UI-*` / `E2E-*`): the project's browser tool is `playwright-cli` (load its skill). Do not use the Playwright test runner and do not create `e2e/` folders.
+- **Tests**: every new backend function gets a test; mock external I/O (e.g., the simulated payment gateway) with named fake classes. Frontend tests only for critical business behavior.
+- **Never** create temp files in the project root.
 
 ---
 
@@ -61,8 +76,8 @@ Read in full:
 - `spec.md` of the target feature — Component Overview, Data Model, API Contracts, Business Rules, UX Flows, Error Handling, Testing Strategy, Assumptions/Decisions. **`spec.md` is the canonical source for internal structure** (file paths, decomposition, schema, library choices, naming).
 - `plan.md` — phases and steps in order.
 - `contract.md` — read the full file. Extract three things:
-  - **Coverage Manifest** — the table mapping verbatim PRD §9 AC text → covering item IDs (`API-UPLOAD-01`, `UI-UPLOAD-01`, etc.). This is the **single source of truth for in-scope ACs**. ACs that are absent from the manifest were silently filtered as cross-feature by the `spec-writer` and are out of scope for this run — they are not loaded, not reported, not tested.
-  - **Prerequisites** — three subsections matter to this skill: `Persistent state`, `Static inputs`, `Configuration`. Each entry describes a forward-looking condition (e.g., "alice exists with email…", "fixture file at path X is a valid H.264 MP4…", "`MAX_VIDEO_BYTES` is set in the test config"). The implementer MUST produce author-time artifacts that make every entry true. The other two subsections (`Runtime services`, `External dependencies`) describe runtime/host conditions and are the **contract evaluator's** concern, not this skill's — load them for context only, do not act on them.
+  - **Coverage Manifest** — the table mapping verbatim PRD §9 AC text → covering item IDs (`API-AUTH-01`, `UI-AUTH-01`, etc.). This is the **single source of truth for in-scope ACs**. ACs that are absent from the manifest were silently filtered as cross-feature by the `spec-writer` and are out of scope for this run — they are not loaded, not reported, not tested.
+  - **Prerequisites** — three subsections matter to this skill: `Persistent state`, `Static inputs`, `Configuration`. Each entry describes a forward-looking condition (e.g., "the seed creates exactly 2 organizers and 1 participant…", "fixture file at path X is a valid partner purchase payload with a 16-digit `cardNumber`…", "`PARTNER_API_KEY` is set in the test config"). The implementer MUST produce author-time artifacts that make every entry true. The other two subsections (`Runtime services`, `External dependencies`) describe runtime/host conditions and are the **contract evaluator's** concern, not this skill's — load them for context only, do not act on them.
   - **Item bodies** (given/when/then per surface) — these are the **canonical source of boundary behavior**. Items dictate observable contracts: HTTP status codes, response body shape (field names, types, presence), persisted side-effects (DB rows, columns, values), filesystem side-effects, error codes, UI selectors / labels. Items do NOT dictate internal structure (file paths, class names, library choices). When `spec.md` and items disagree about the same observable behavior, **items win**; spec wins on structure. Record any such tie-break in `Deviations` for the report.
 
 If `contract.md` has an empty or absent Coverage Manifest, abort the run before any implementation (see Step 4).
@@ -124,7 +139,7 @@ Then edit/create files to fulfill the phase's steps, **honoring the tie-break ru
 - **Items win on observable behavior.** When `spec.md` describes a response shape, status code, error code, or any other externally observable property and a contract item asserts something different about the same property, follow the item. Spec drift is a `spec-writer` bug, but the implementer must not propagate it; the contract evaluator will check the item, not the spec. Record every such tie-break under `Deviations` with the form "spec said X, item `<ID>` asserted Y, followed Y".
 - **Spec wins on internal structure.** Items never dictate file paths, class names, internal data-model columns that aren't externally asserted, or library choices. When in doubt about whether a divergence is "observable" or "internal", ask: would the contract evaluator notice this from outside the system? If yes, items win; if no, spec wins.
 
-**Produce contract Prerequisites alongside the code.** When a phase naturally produces an artifact that satisfies a Prerequisites entry (a migration that creates the `videos` table, a fixture that the items reference, a seed that creates `alice`, a config default for `VIDEO_STORAGE_DIR`), produce it as part of that phase's commit. Do not defer to Step 6.3 except as a last-resort remediation.
+**Produce contract Prerequisites alongside the code.** When a phase naturally produces an artifact that satisfies a Prerequisites entry (a migration that creates the `users` table, a fixture that the items reference, a seed that creates the 2 organizers and the participant, a config default for `PARTNER_API_KEY`), produce it as part of that phase's commit. Do not defer to Step 6.3 except as a last-resort remediation.
 
 **What counts as "done" for a phase** — all of the following, not just "I wrote the code":
 
@@ -143,7 +158,7 @@ Adapt when reality diverges from the spec (column named `pinned` in DB vs `isPin
 - Dependency feature missing (usually caught in Step 4; if discovered mid-phase, abort here).
 - Hard fail past the retry limit in Step 5.3 below.
 
-Missing external dependencies needed only by *tests* (e.g., `OPENAI_API_KEY` unavailable) do NOT abort the run — they soft-fail the affected test. The implementation code that calls the service is still written.
+Missing external dependencies needed only by *tests* (e.g., the simulated payment gateway is unreachable from the test environment) do NOT abort the run — they soft-fail the affected test. The implementation code that calls the service is still written.
 
 **5.3 — Validate**
 
@@ -192,20 +207,20 @@ For each entry under the three in-scope Prerequisites subsections of `contract.m
 
 Per subsection:
 
-- **`Persistent state`** — declarative entries describing entities/accounts/rows/sessions that must exist inside the system store (e.g., "alice exists with email `alice@example.com`, password `Pass1234`, active, with a valid session cookie"). Verify by parsing the project's seeding artifact (the seed/factory/migration convention captured in the spec's Assumptions/Decisions) and confirming an entry creates the declared handle with the declared attributes. **Never** check by booting the system and querying the DB — that crosses into the evaluator's runtime concern.
-- **`Static inputs`** — file paths the items reference (e.g., `apps/backend/tests/fixtures/videos/sample-30s.mp4`). Verify the file exists at the declared path AND its intrinsic property holds:
+- **`Persistent state`** — declarative entries describing entities/accounts/rows/sessions that must exist inside the system store (e.g., "organizer `org-a` exists with the seed e-mail and password, role `organizer`, and re-running the seed does not duplicate it"). Verify by parsing the project's seeding artifact (the seed/factory/migration convention captured in the spec's Assumptions/Decisions) and confirming an entry creates the declared handle with the declared attributes. **Never** check by booting the system and querying the DB — that crosses into the evaluator's runtime concern.
+- **`Static inputs`** — file paths the items reference (e.g., `apps/backend/tests/fixtures/partner/purchase-valid.json`). Verify the file exists at the declared path AND its intrinsic property holds:
   - File-on-disk existence is mandatory.
-  - For media fixtures with a stated codec/duration/size profile, run the host tool the contract names (e.g., `ffprobe`/`ffmpeg`) and confirm the property. For "must be readable" cases, the tool succeeds; for "must be unreadable" inversions, the tool fails as expected.
+  - For structured fixtures with a stated shape (JSON payloads, CSVs), parse them with a host tool the contract names (e.g., `node -e`/`jq`) and confirm the property (e.g., `cardNumber` has 16 digits, `buyerEmail` is a valid e-mail). For "must be valid" cases, the check succeeds; for "must be invalid" inversions (e.g., `purchase-invalid-card.json` with a 15-digit card), the check fails as expected.
   - For text/binary fixtures with a size or content shape, confirm by file metadata (size, byte sniff, extension).
-  - For fixtures whose intrinsic property depends on a config value (e.g., `oversize.bin` size > `MAX_VIDEO_BYTES`), resolve the config value from the test config artifact and compare.
-- **`Configuration`** — config keys and defaults the contract names (e.g., `VIDEO_STORAGE_DIR`, `MAX_VIDEO_BYTES`, `videomax_session` cookie name). Verify the key is present in the project's test-config artifact (`.env.example`, `.env.test`, framework-specific config block — whichever convention the spec's Assumptions document) with a value compatible with the contract's stated meaning.
+  - For fixtures whose intrinsic property depends on a config value (e.g., `partner-invalid-key.txt` must differ from `PARTNER_API_KEY`), resolve the config value from the test config artifact and compare.
+- **`Configuration`** — config keys and defaults the contract names (e.g., `PARTNER_API_KEY`, `DATABASE_URL`, `catraca_session` cookie name). Verify the key is present in the project's test-config artifact (`.env.example`, `.env.test`, framework-specific config block — whichever convention the spec's Assumptions document) with a value compatible with the contract's stated meaning.
 
 For each entry, classify as one of:
 
 - `✓ produced` — the artifact exists, the intrinsic check passed.
 - `✗ missing` — the artifact is absent, OR the intrinsic check failed, OR the required host tool is not available.
 
-When a `✗ missing` entry is fixable in this run (the artifact can be authored within the skill's reach using available tools), attempt remediation as a separate commit titled `chore(F<ID>): produce contract prerequisite — <handle>` and re-verify. If remediation succeeds, the entry flips to `✓ produced`. If remediation fails (no `ffmpeg`, no permission, etc.), keep `✗ missing` and add a one-line reason under `Missing prerequisites` in the report.
+When a `✗ missing` entry is fixable in this run (the artifact can be authored within the skill's reach using available tools), attempt remediation as a separate commit titled `chore(F<ID>): produce contract prerequisite — <handle>` and re-verify. If remediation succeeds, the entry flips to `✓ produced`. If remediation fails (no `jq`, no permission, etc.), keep `✗ missing` and add a one-line reason under `Missing prerequisites` in the report.
 
 The other two Prerequisites subsections — `Runtime services` and `External dependencies` — are intentionally skipped here. They describe runtime/host conditions the **contract evaluator** is responsible for satisfying when it exercises items. The implementer neither verifies nor produces them.
 
@@ -232,7 +247,7 @@ The kind of exercise required depends on the surface code carried by the items c
 - **HTTP / SVC / WRK / EVT / CLI surfaces** — exercise via the matching transport (HTTP client for `API`, direct invocation for `SVC`/`WRK`/`EVT`, shell for `CLI`). If the environment cannot be brought up in this run, log under `Soft-fails`.
 - **`UI-*` and `E2E-*` surfaces** — the items assert observables that exist only in a rendered page (DOM state, focus, computed styles, media element state, scroll position, in-page navigation). The exercise MUST therefore drive a real browser against the live page using whichever browser-driving tool the project already uses; HTTP-only or `curl`-only smoke does NOT discharge the check. If the browser tool, the dev server, or the page cannot be brought up, the check is `✗ blocked` (NOT a soft-fail) and the affected `UI-*` / `E2E-*` items propagate as `✗ blocked` covering ACs in 6.4.
 
-The browser-driven exercise must verify rendered state, not just clickability or DOM text. Media (`<img>`, `<video>`, thumbnails) must actually load — a broken-image icon is not acceptable. Overlays, menus, dropdowns, popovers, and dialogs must open fully inside the viewport, not be clipped by ancestor `overflow`, and not be hidden behind surrounding UI. Any clearly-broken render visible in a screenshot must be fixed within the retry budget. Visual issues count as hard-fails for retry purposes; only the inability to bring up the browser or dev server is `✗ blocked`.
+The browser-driven exercise must verify rendered state, not just clickability or DOM text. Media (`<img>`, icons, logos) must actually load — a broken-image icon is not acceptable. Overlays, menus, dropdowns, popovers, and dialogs must open fully inside the viewport, not be clipped by ancestor `overflow`, and not be hidden behind surrounding UI. Any clearly-broken render visible in a screenshot must be fixed within the retry budget. Visual issues count as hard-fails for retry purposes; only the inability to bring up the browser or dev server is `✗ blocked`.
 
 Status interaction: a `Soft-fail` smoke check still permits `success`. A `✗ blocked` smoke check does not — it degrades the status to `incomplete` per 6.6.
 
@@ -268,8 +283,8 @@ Persistent state:
   ✓ <handle> — <one-line locator: which seed/factory/migration carries it>
   ✗ <handle> — <reason: artifact missing | seed parse failed | …>
 Static inputs:
-  ✓ <path> — <intrinsic check that passed, e.g., "ffprobe: H.264 + AAC, duration 18s">
-  ✗ <path> — <reason: file missing | ffprobe failed | tool not on PATH | …>
+  ✓ <path> — <intrinsic check that passed, e.g., "jq: valid JSON, cardNumber has 16 digits">
+  ✗ <path> — <reason: file missing | parse failed | tool not on PATH | …>
 Configuration:
   ✓ <key> — <where: .env.example | config/test.ts | …>
   ✗ <key> — <reason>
@@ -343,7 +358,7 @@ Every write is read → modify the target feature's entry only → atomic write 
 **Write 2 — On a pre-phase abort (any abort during Steps 1–4, before Write 1 occurred):**
 
 - `status` ← `"fail"`
-- `failure_reason` ← short reason ≤200 chars, e.g., `"aborted pre-phase: spec.md missing in docs/F03-video-upload/"`
+- `failure_reason` ← short reason ≤200 chars, e.g., `"aborted pre-phase: spec.md missing in docs/F01-autenticacao-e-controle-de-acesso/"`
 - `updated_at` ← now
 - All other fields untouched.
 
@@ -408,7 +423,7 @@ Free-form instructions at the end of the invocation override defaults. Examples:
 - **Commit strategy**: `no commits, just implement`; `single commit at the end`.
 - **Validation**: `skip tests`, `skip lint`, `skip typecheck`.
 - **Phase selection**: `only phases 1 and 2`, `skip phase 3` — phase positions are ordinal; labels `A/B/C` map to `1/2/3`.
-- **External services**: `stub OpenAI`, `assume empty response for missing APIs` — stubs apply ONLY in test code; production modules keep the real call.
+- **External services**: `stub payment gateway`, `assume empty response for missing APIs` — stubs apply ONLY in test code; production modules keep the real call.
 
 Unrecognized or contradictory overrides: default wins; logged under `Overrides ignored`.
 
@@ -440,7 +455,7 @@ Unrecognized or contradictory overrides: default wins; logged under `Overrides i
 
 **Spec describes an internal structure detail (file path, class name) that has no item counterpart**: follow the spec; the items-win rule applies only when both sources speak about the same property.
 
-**Static input fixture cannot be produced** (e.g., `ffmpeg` not on PATH but the contract demands a valid H.264 file): mark the fixture `✗ missing` in 6.3 with the reason, list it under `Missing prerequisites`, and let the status decision degrade to `incomplete`. Do not abort the run.
+**Static input fixture cannot be produced** (e.g., `jq` not on PATH but the contract demands a JSON payload validated by it): mark the fixture `✗ missing` in 6.3 with the reason, list it under `Missing prerequisites`, and let the status decision degrade to `incomplete`. Do not abort the run.
 
 **Persistent state seed cannot be authored** because the project's seeding convention isn't documented in `spec.md`'s Assumptions: log under `Soft-fails` ("seeding convention undocumented; cannot author seed for `<handle>`") and mark the entry `✗ missing`. Status degrades to `incomplete`.
 

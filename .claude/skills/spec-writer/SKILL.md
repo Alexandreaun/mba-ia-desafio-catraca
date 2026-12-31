@@ -16,7 +16,7 @@ Gera especificações técnicas prontas para implementação com base no PRD do 
 3. `contract.md` - Contrato de comportamento (superfícies de verificação + itens GWT + manifesto de cobertura); a promessa testável da feature, escrita em linguagem agnóstica de consumidor para que qualquer ferramenta, agente ou humano possa lê-la e executá-la
 
 **Localização do output:** `docs/<feature-id>-<kebab-name>/spec.md`, `docs/<feature-id>-<kebab-name>/plan.md`, e `docs/<feature-id>-<kebab-name>/contract.md`
-- O `<kebab-name>` é derivado do nome da feature na Seção 6 do PRD (minúsculas, espaços → hífens, caracteres especiais removidos). Exemplo: `F03. Compra de Ingressos` → `docs/F03-compra-de-ingressos/`.
+- O `<kebab-name>` é derivado do nome da feature na Seção 6 do PRD (minúsculas, acentos transliterados — `ç` → `c`, `ã` → `a` —, espaços → hífens, caracteres especiais removidos). Exemplo: `F01. Autenticação e Controle de Acesso` → `docs/F01-autenticacao-e-controle-de-acesso/`.
 
 `contract.md` é um **irmão** de `spec.md`, não um filho: ambos são gerados na mesma execução a partir do mesmo PRD, mas o conteúdo do contrato é fundamentado nos critérios de aceitação da Seção 9 do PRD (não nas escolhas de implementação da spec), de modo que refatorar a implementação nunca afeta o contrato.
 
@@ -30,7 +30,7 @@ Nota: estes são passos internos de execução do agente. O documento de PLANO (
 
 **1.1: Identificar o PRD e a feature-alvo**
 
-Aceite input livre do usuário. O usuário pode referenciar a feature pelo ID (`F03`), pelo nome (`Compra de Ingressos`), pelo caminho (`docs/PRD.md F03`), ou qualquer combinação. Resolva a referência:
+Aceite input livre do usuário. O usuário pode referenciar a feature pelo ID (`F01`), pelo nome (`Autenticação e Controle de Acesso`), pelo caminho (`docs/PRD.md F01`), ou qualquer combinação. Resolva a referência:
 
 - Localize o arquivo do PRD a partir da referência do usuário ou procure por `docs/PRD.md`, `PRD.md`, ou locais convencionais similares. Se existirem múltiplos PRDs plausíveis, pergunte ao usuário qual usar.
 - Identifique a feature-alvo dentro do PRD pelo ID ou nome.
@@ -45,7 +45,7 @@ Aceite input livre do usuário. O usuário pode referenciar a feature pelo ID (`
 
 Leia a Seção 8 do PRD (Grafo de Dependências). Para cada feature na coluna `Dependencies` da feature-alvo, verifique se ela parece estar implementada no codebase (existem arquivos-fonte correspondentes ao escopo da feature). Se alguma dependência ainda não estiver implementada, avise o usuário: "F<X> depende de F<Y> (ainda não implementado). Continuar mesmo assim?" Prossiga somente se confirmado.
 
-Se o PRD contiver uma subseção **Foundation Features** na Seção 8, aplique estas verificações adicionais com base no estado de implementação de cada Foundation feature:
+Se o PRD contiver uma subseção **Foundation Features** (no PRD do Catraca: "Features de Foundation") na Seção 8, aplique estas verificações adicionais com base no estado de implementação de cada Foundation feature:
 
 - **Detecção de estado da Foundation (o sinal correto de greenfield):** para cada feature listada em Foundation Features, verifique se ela parece implementada no codebase procurando por um ou mais arquivos de output característicos que a feature deveria criar — por exemplo, um schema ORM ou arquivo de migration para uma Foundation de banco de dados, um módulo de sessão/middleware para uma Foundation de auth, um arquivo de layout/template raiz para uma Foundation de layout, ou qualquer artefato equivalente na stack em uso (framework web, serviço backend, app mobile, etc.). NÃO confie apenas na presença de marcadores genéricos de projeto, como uma pasta de código-fonte ou um arquivo de manifesto/pacote — qualquer ferramenta de scaffolding (`create-next-app`, `rails new`, `django-admin startproject`, etc.) já cria isso, mas as Foundation features do PRD ainda podem estar não implementadas.
   - **Greenfield** = zero Foundation features implementadas até agora.
@@ -205,7 +205,7 @@ Nota: a profundidade do documento SPEC (schemas, índices, migrations) escala co
 - Construa a seção **Prerequisites** como a primeira seção `##` sob o título (a linha itálica de regeneração abaixo do título não é uma seção), posicionada acima do Coverage Manifest. Derive condições prospectivas sem inspecionar o sistema de arquivos (a implementação ainda não existe); use as convenções do projeto capturadas no Passo 1.3 para ancorar caminhos e mecanismos.
 - Construa a seção **Quality gates** logo depois de `## Prerequisites` e antes de `## Coverage Manifest`. Renderize cada gate confirmado na clarificação do Passo 2 como um bullet no formato `- **<nome>** — \`<comando>\` — <descrição de uma linha do que significa passar>`. Abra a seção com um parágrafo curto dizendo "Cada gate deve passar para que a feature seja considerada pronta" — descreva apenas o comportamento, nunca nomeie um executor (sem "o avaliador executa", sem vocabulário de fail-fast, sem prescrição de ordem de execução). Se o usuário recusou a seção na clarificação do Passo 2 (nenhum gate detectado e nenhuma lista manual fornecida), omita a seção por completo — não renderize um placeholder vazio.
 - Use as **cinco subseções fixas** nesta ordem, omitindo qualquer uma sem entradas (sem placeholder "none."): `Runtime services`, `Persistent state`, `Static inputs`, `Configuration`, `External dependencies`.
-- **`Persistent state` e `Static inputs` NUNCA são confundidos.** Persistent state cobre entidades/contas/linhas/mensagens/tokens que devem existir *dentro* do store/fila do sistema (declarativo O QUE — a convenção de seeding do projeto dita o COMO). Static inputs cobre arquivos que os itens referenciam por caminho (a convenção de caminho de fixture do projeto dita ONDE no disco). Uma conta pertence a Persistent state, nunca a Static inputs. Um arquivo de vídeo pertence a Static inputs, nunca a Persistent state.
+- **`Persistent state` e `Static inputs` NUNCA são confundidos.** Persistent state cobre entidades/contas/linhas/mensagens/tokens que devem existir *dentro* do store/fila do sistema (declarativo O QUE — a convenção de seeding do projeto dita o COMO). Static inputs cobre arquivos que os itens referenciam por caminho (a convenção de caminho de fixture do projeto dita ONDE no disco). Uma conta pertence a Persistent state, nunca a Static inputs. Um payload JSON de compra da API de parceiros pertence a Static inputs, nunca a Persistent state.
 - **Reutilize as convenções descobertas do projeto, nunca invente caminhos ou mecanismos.** Caminhos de static-input vêm da convenção de caminho de fixture do projeto descoberta no Passo 1.3 e declarada por contratos anteriores em `docs/F*-*/`. Entradas de persistent-state são escritas declarativamente; o implementador as cumpre via a convenção de seeding do projeto descoberta no Passo 1.3. Entradas de Configuration seguem a convenção de test-config do projeto. External dependencies seguem a convenção de mock do projeto.
 - **Regra de fecho de dependências para Prerequisites (independência vs. preparação).** Toda entrada de Prerequisites DEVE ser satisfazível a partir das próprias entregas desta feature OU de features no **fecho de dependências** desta feature na Seção 8 do PRD (esta feature + suas dependências declaradas + as dependências transitivas delas). Nunca declare um prereq que exija uma feature **fora** desse fecho para ser implementado — mesmo quando a feature externa está na mesma wave ou parece "logicamente relacionada". A tabela de dependências da Seção 8 é a única fonte autoritativa do que esta feature pode depender.
 
@@ -215,7 +215,7 @@ Nota: a profundidade do documento SPEC (schemas, índices, migrations) escala co
   2. Trate a infraestrutura faltante como um stub/override/flag que ESTA feature entrega como parte do seu próprio escopo — não como um estado do mundo real que a feature irmã produz.
   3. Formule o prereq em torno do mecanismo interno-a-F, nunca em torno do estado real da feature irmã.
 
-  Exemplo concreto. F03 (Vitrine de Eventos, deps: nenhuma) tem o AC "participantes autenticados veem o link 'Meus ingressos' no cabeçalho da vitrine". A autenticação de participante é entregue por F02 (irmã, também sem dependências). F02 está **fora** do fecho de dependências de F03. ERRADO: declarar `vitrine-participante-logada — existe como uma participante real autenticada com uma sessão válida`, o que exige o fluxo de cadastro/login de F02. CERTO: declarar uma entrada de `Configuration` como `a checagem de sessão usada pela vitrine pode ser levada a um estado autenticado via um mecanismo de teste restrito a F03 (flag somente-de-teste, override de módulo de sessão, ou cookie de teste honrado pelo próprio F03); esse mecanismo é parte das entregas de F03.` F03 implementa tanto o comportamento de produção QUANTO o override de teste; o contrato é exercitável com F03 sozinho.
+  Exemplo concreto. F05 (API de Parceiros, deps: F03) tem o AC "consultar o status e o código de um ingresso vendido por qualquer canal". A compra pela vitrine é entregue por F04 (deps: F02, F03), que está **fora** do fecho de dependências de F05 (F05 + F03 + F01). ERRADO: declarar `ingresso-vitrine — existe como um ingresso comprado pelo fluxo de compra da vitrine`, o que exige F04 implementado. CERTO: declarar uma entrada de `Persistent state` como `ingresso-vitrine — existe com código conhecido, status confirmado e canal vitrine, criado diretamente pela convenção de seeding do projeto sobre o schema de ingressos que F05 já entrega`. F05 entrega o schema e o seed do ingresso; o contrato é exercitável com F05 e suas dependências.
 
   Racional: o contrato de uma feature deve ser exercitável quando apenas esta feature + suas dependências declaradas estiverem implementadas. Se não for, ou (a) o contrato alcançou algo fora do seu escopo declarado e o prereq está errado, ou (b) o AC é genuinamente cross-feature e deveria ter sido filtrado no Passo 4.3.
 - **Greenfield (nenhuma convenção encontrada):** no modo single-feature, levante a pergunta durante a entrevista ("Onde devem ficar as fixtures? Como os dados de teste são semeados? Qual arquivo de env o test runner lê?"). No Modo Batch, aplique o default mais comum para a stack detectada (ex.: `tests/fixtures/` para projetos Node/Vitest) e documente cada convenção escolhida nas Assumptions da spec. Features subsequentes no mesmo projeto reutilizam a escolha.
@@ -254,7 +254,7 @@ Documento CONTRACT:
 - [ ] Prerequisites são escritos como condições prospectivas, nunca como snapshots do estado atual. A formulação suporta duas leituras sem privilegiar nenhuma: (a) para quem está construindo a feature, prerequisites são entregas a produzir junto com o código; (b) para quem exercita o contrato depois, prerequisites são precondições a verificar antes de rodar os itens
 - [ ] O conteúdo gerado é agnóstico de consumidor: o contrato nunca nomeia "o agente implementador", "o avaliador", "o agente avaliador", ou qualquer ferramenta específica — ele descreve comportamento, não quem o executa
 - [ ] `Persistent state` e `Static inputs` não são confundidos — contas/linhas/sessões/tokens nunca aparecem sob `Static inputs`; arquivos nunca aparecem sob `Persistent state`
-- [ ] Entradas de `Persistent state` são declarativas ("alice existe com atributos X"), nunca operacionais ("rode este seed file" / "execute este SQL")
+- [ ] Entradas de `Persistent state` são declarativas ("org-a existe com atributos X"), nunca operacionais ("rode este seed file" / "execute este SQL")
 - [ ] Caminhos de `Static inputs` seguem a convenção de caminho de fixture descoberta do projeto (coincidindo com declarações anteriores de `docs/F*-*/contract.md` e pastas de fixture existentes); nenhum caminho ad-hoc inventado
 - [ ] Todo handle referenciado em `given` ou `when` de qualquer item (nomes de conta, caminhos de arquivo) tem uma declaração correspondente na subseção de Prerequisites apropriada
 - [ ] Nenhuma declaração em `Persistent state` ou `Static inputs` está sem ao menos um item consumidor em sua cláusula `Used by:` (sem declarações órfãs)
@@ -390,18 +390,18 @@ Gera specs para múltiplas features da mesma wave em paralelo, aceitando automat
 ### Ativação
 
 A skill entra em Modo Batch automaticamente quando o input corresponde a qualquer uma destas formas:
-- Múltiplos IDs de feature: `F01 F02 F03`
+- Múltiplos IDs de feature: `F02 F05`
 - Referência a wave: `wave 3`
-- Mistura dentro da mesma wave: `wave 3 F04`
+- Mistura dentro da mesma wave: `wave 3 F05`
 - Múltiplos nomes de feature, ou nomes misturados com IDs, desde que todos se resolvam para a mesma wave
 
-Input de feature única (ex.: `F03`, `Compra de Ingressos`) continua usando o fluxo interativo (Passos 1–7).
+Input de feature única (ex.: `F04`, `Compra de Ingressos na Vitrine`) continua usando o fluxo interativo (Passos 1–7).
 
 ### Regra de mesma wave
 
 Todas as features em um único batch devem pertencer à mesma wave (conforme a Seção 8 do PRD).
 
-- Input cross-wave (ex.: `wave 3 wave 4`, ou `F04 F05` onde F04 é wave 3 e F05 é wave 4) é rejeitado. Mensagem: "Features de waves diferentes não podem ser geradas no mesmo batch. Specs de waves posteriores são mais ricas quando geradas depois que waves anteriores estão implementadas, pois o codebase acumula mais padrões. Rode a wave N primeiro."
+- Input cross-wave (ex.: `wave 3 wave 4`, ou `F05 F04` onde F05 é wave 3 e F04 é wave 4) é rejeitado. Mensagem: "Features de waves diferentes não podem ser geradas no mesmo batch. Specs de waves posteriores são mais ricas quando geradas depois que waves anteriores estão implementadas, pois o codebase acumula mais padrões. Rode a wave N primeiro."
 - Misturar `wave N` com nomes/IDs extras de feature só é permitido se toda feature listada pertencer à wave N. Qualquer exceção dispara a mesma rejeição.
 - Número de wave desconhecido → rejeite, listando as waves disponíveis da Seção 8.
 - ID/nome de feature desconhecido → rejeite, listando as features disponíveis.
@@ -414,8 +414,8 @@ O Passo 1 (Resolver Input e Pré-Análise) é adaptado para o contexto de batch 
 
 - **Localize o PRD** usando as regras do Passo 1.1 (caminho fornecido pelo usuário, `docs/PRD.md`, `PRD.md`, ou similar). Se nenhum PRD for encontrado, pare e direcione o usuário para `prd-writer`. Se existirem múltiplos PRDs plausíveis, pergunte ao usuário qual usar ANTES de continuar — esta é a primeira pausa interativa possível no orquestrador.
 - Parseie o input em uma lista de features-alvo (expanda waves, mescle listas, remova duplicatas).
-- Se o PRD não tiver uma subseção `Execution Waves` na Seção 8 e o input referenciar uma wave (ex.: `wave 3`), rejeite com: "Referências a wave exigem uma subseção 'Execution Waves' na Seção 8 do PRD, que este PRD não tem. Use IDs de feature diretamente ou atualize o PRD." Não tente sintetizar waves.
-- Se algum nome de feature no input for ambíguo (corresponder a múltiplas features no PRD, ex.: "compra" corresponde a F03 e F07), liste os candidatos ao usuário e peça desambiguação ANTES de prosseguir com o restante de B.1. Esta é a segunda pausa interativa possível antes do plano consolidado.
+- Se o PRD não tiver uma subseção `Execution Waves` (no PRD do Catraca: `Waves de Execução`) na Seção 8 e o input referenciar uma wave (ex.: `wave 3`), rejeite com: "Referências a wave exigem uma subseção 'Execution Waves' na Seção 8 do PRD, que este PRD não tem. Use IDs de feature diretamente ou atualize o PRD." Não tente sintetizar waves.
+- Se algum nome de feature no input for ambíguo (corresponder a múltiplas features no PRD, ex.: "eventos" corresponde a F02 e F03), liste os candidatos ao usuário e peça desambiguação ANTES de prosseguir com o restante de B.1. Esta é a segunda pausa interativa possível antes do plano consolidado.
 - Se algum ID ou nome de feature não existir no PRD, rejeite com a lista de features disponíveis.
 - Valide a regra de mesma wave.
 - Para cada alvo, verifique se `docs/<feature-id>-<kebab-name>/spec.md`, `plan.md`, ou `contract.md` já existe. Marque tais features como "já tem spec/plan/contract" (tratadas como uma unidade — os três arquivos compartilham o ciclo de vida).
@@ -436,14 +436,13 @@ Mostre o plano e aguarde confirmação explícita. Template default:
 
 ```
 Batch plan for <input>:
-- F04 Vitrine e Compra de Ingressos (Core only) — new
-- F07 API de Parceiros (full scope) — already has spec (skip / regenerate?)
-- F12 Painel e Cancelamento do Evento (full scope — no Core/Full split) — new
+- F02 Vitrine de Eventos (full scope — no Core/Full split) — new
+- F05 API de Parceiros (full scope — no Core/Full split) — already has spec (skip / regenerate?)
 
 Mode: parallel (N sub-agents)   # or "sequential (Foundation detected)" when applicable
 Codebase state: Foundation complete   # or greenfield / Partial Foundation
 Auto-accept: all spec-writer recommendations will be applied
-Destination: docs/F04-vitrine-e-compra-de-ingressos/, docs/F07-api-de-parceiros/, docs/F12-painel-e-cancelamento-do-evento/
+Destination: docs/F02-vitrine-de-eventos/, docs/F05-api-de-parceiros/
 
 OK to proceed? (yes/no)
 ```
@@ -455,7 +454,7 @@ Tag de escopo por feature (escolha a correta conforme o formato do PRD):
 
 Tags de status por feature: `new`, `already has spec (skip / regenerate?)`, `dependency missing — will abort`, `Foundation, will run sequentially`, `already implemented (Foundation), skipping`.
 
-Prossiga apenas com "yes" explícito. Com "no" ou qualquer resposta negativa/ambígua, aborte limpo sem despachar sub-agentes e sem criar nenhum arquivo. Se o usuário quiser mudar o plano, ele reinvoca a skill com input atualizado. Features marcadas "already has spec" são puladas por default; o usuário pode pedir regeneração explicitamente na resposta de confirmação (ex.: "yes, regenerate F07").
+Prossiga apenas com "yes" explícito. Com "no" ou qualquer resposta negativa/ambígua, aborte limpo sem despachar sub-agentes e sem criar nenhum arquivo. Se o usuário quiser mudar o plano, ele reinvoca a skill com input atualizado. Features marcadas "already has spec" são puladas por default; o usuário pode pedir regeneração explicitamente na resposta de confirmação (ex.: "yes, regenerate F05").
 
 **Prompt de criação de issue (apenas quando a flag `create-issue` NÃO estava no input do batch):** depois que o usuário responder "yes" ao plano consolidado acima, faça mais uma pergunta: `"Também criar uma issue no GitHub por feature neste batch? (y/n)"`. A resposta se aplica a **todas** as features do batch — os sub-agentes não perguntam individualmente. Registre a resposta:
 - `y` / `yes` / `sim` → defina a flag `create-issue` e encaminhe-a para todo prompt de sub-agente em B.5.
@@ -480,10 +479,8 @@ Cada sub-agente realiza sua própria Descoberta de Padrões (Passo 1.3) independ
 Aguarde todos os sub-agentes. Reporte o resultado consolidado:
 
 ```
-Batch complete: 3/4 features generated successfully
-✓ F04 → docs/F04-vitrine-e-compra-de-ingressos/
-✓ F07 → docs/F07-api-de-parceiros/
-✓ F12 → docs/F12-painel-e-cancelamento-do-evento/
+Batch complete: 1/2 features generated successfully
+✓ F02 → docs/F02-vitrine-de-eventos/
 ✗ F05 → failed: <reason>
 ```
 
@@ -569,7 +566,7 @@ Todas as outras regras do spec-writer (conteúdo guiado pelo PRD, aderência aos
 - Usar comentários HTML (`<!-- ... -->`) em qualquer lugar do `contract.md` gerado — eles quebram alguns visualizadores de markdown; usar uma linha itálica de regeneração abaixo do título em vez disso
 - Referenciar um handle (conta, sessão, linha, caminho de arquivo) em qualquer `given`/`when` de item sem declará-lo na subseção de Prerequisites correspondente (`Persistent state` ou `Static inputs`)
 - Confundir `Persistent state` com `Static inputs` — declarar uma conta ou linha sob `Static inputs`, ou declarar um arquivo sob `Persistent state`
-- Escrever entradas de `Persistent state` operacionalmente ("rode esta migration", "execute este seed") em vez de declarativamente ("alice existe com atributos X")
+- Escrever entradas de `Persistent state` operacionalmente ("rode esta migration", "execute este seed") em vez de declarativamente ("org-a existe com atributos X")
 - Inventar caminhos de fixture em `Static inputs` quando o projeto já tem uma convenção de caminho de fixture descoberta (ou um contrato anterior que declarou uma) — reutilizar a convenção existente
 - Divergir de uma convenção do projeto sem documentar uma Assumption explícita explicando o porquê
 - Declarar um Prerequisite que exija uma feature FORA do fecho de dependências da Seção 8 do PRD desta feature para ser implementado (ex.: declarar `landing-returning-user` como um usuário real autenticado dentro de `Persistent state` quando esta feature não depende da feature de auth). A correção é o **Preparation Pattern**: substituir o prereq por um stub, override, ou configuration knob interno-a-F que a própria feature entrega como parte do seu próprio escopo, de modo que o contrato seja exercitável quando apenas esta feature + suas dependências declaradas estiverem implementadas
@@ -598,11 +595,11 @@ Todas as outras regras do spec-writer (conteúdo guiado pelo PRD, aderência aos
 
 **Feature não encontrada no PRD:** Liste as features disponíveis na Seção 8 do PRD e pergunte ao usuário qual era a pretendida.
 
-**Referência de feature ambígua:** Se o input do usuário corresponder a múltiplas features (ex.: "compra" corresponde a F03 e F07), liste os candidatos e peça ao usuário para desambiguar.
+**Referência de feature ambígua:** Se o input do usuário corresponder a múltiplas features (ex.: "eventos" corresponde a F02 e F03), liste os candidatos e peça ao usuário para desambiguar.
 
 **Múltiplos arquivos de PRD no projeto:** Pergunte ao usuário qual PRD usar.
 
-**Dependência ainda não implementada:** Avise o usuário (ex.: "F08 depende de F07, que ainda não está implementado. Continuar mesmo assim?") e prossiga apenas se confirmado. A spec ainda pode ser gerada — a ordem de implementação é decisão do usuário.
+**Dependência ainda não implementada:** Avise o usuário (ex.: "F07 depende de F06, que ainda não está implementado. Continuar mesmo assim?") e prossiga apenas se confirmado. A spec ainda pode ser gerada — a ordem de implementação é decisão do usuário.
 
 **Codebase vazio/apenas-scaffolded (primeira feature):** Pule a Descoberta de Padrões e pergunte questões transversais de stack inline no Passo 2. Features subsequentes lerão o codebase em vez disso.
 
@@ -618,7 +615,7 @@ Todas as outras regras do spec-writer (conteúdo guiado pelo PRD, aderência aos
 
 **Múltiplos padrões conflitantes no codebase:** Apresente ambos, pergunte qual seguir, documente a escolha.
 
-**Sanitizar o nome da feature para kebab-case:** coloque em minúsculas, substitua espaços por hífens, remova caracteres fora de `[a-z0-9-]`. Exemplo: `F09. Check-in & Painel do Organizador` → `F09-check-in-painel-do-organizador`.
+**Sanitizar o nome da feature para kebab-case:** coloque em minúsculas, translitere acentos (`ç` → `c`, `ã`/`á` → `a`, `é`/`ê` → `e`, etc.), substitua espaços por hífens, remova caracteres fora de `[a-z0-9-]` e colapse hífens repetidos. Exemplos: `F01. Autenticação e Controle de Acesso` → `F01-autenticacao-e-controle-de-acesso`; `F03. Gestão de Eventos pelo Organizador` → `F03-gestao-de-eventos-pelo-organizador`.
 
 **Input de batch cross-wave:** Rejeite com uma mensagem apontando para a Seção 8 do PRD e explicando que as waves rodam sequencialmente para que o codebase acumule padrões entre waves. Não divida automaticamente em dois batches — o usuário deve rodar a wave anterior primeiro, implementá-la, e então rodar a próxima.
 
@@ -632,6 +629,6 @@ Todas as outras regras do spec-writer (conteúdo guiado pelo PRD, aderência aos
 
 **Falha de sub-agente no batch:** Os outros sub-agentes continuam até a conclusão. O relatório final lista sucessos e falhas com motivos. Features que falharem podem ser re-executadas individualmente ou como um batch menor.
 
-**PRD sem a subseção "Execution Waves" no modo batch:** Referências a wave (`wave N`) exigem essa subseção para se expandirem em features. Rejeite com: "Referências a wave exigem uma subseção 'Execution Waves' na Seção 8 do PRD. Este PRD não tem uma. Use IDs de feature diretamente ou atualize o PRD." Não tente sintetizar waves.
+**PRD sem a subseção "Execution Waves" (ou "Waves de Execução") no modo batch:** Referências a wave (`wave N`) exigem essa subseção para se expandirem em features. Rejeite com: "Referências a wave exigem uma subseção 'Execution Waves' na Seção 8 do PRD. Este PRD não tem uma. Use IDs de feature diretamente ou atualize o PRD." Não tente sintetizar waves.
 
 **Usuário recusa o plano consolidado (responde "no" em B.4):** Aborte limpo. Nenhum sub-agente despachado, nenhum arquivo criado, nenhum estado parcial deixado para trás. O usuário reinvoca a skill com input ajustado.
