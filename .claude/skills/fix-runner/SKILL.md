@@ -24,18 +24,18 @@ Free-form. Mode is selected by the input shape:
 
 - **feature** — feature ID (`F03`), folder, file inside the folder, or fuzzy name. Resolved to a folder containing `contract.md` + `spec.md` + `plan.md`.
 - **eval-report** — path to the failing `eval-report-<ts>.md` file. Must exist and live inside the resolved feature folder.
-- **failed-items** — comma- or whitespace-separated list of item IDs (`API-UPLOAD-03`, `UI-UPLOAD-01`, etc.). Required, non-empty.
+- **failed-items** — comma- or whitespace-separated list of item IDs (`API-AUTH-03`, `UI-AUTH-01`, etc.). Required, non-empty.
 - **cycle** — integer ≥ 1 identifying which retry cycle this is. Used in the commit message. Default 1 if absent.
 - **progress-path** (optional) — path to the project's `prd_progress.json`. If omitted, search up from CWD (max 4 levels) for the nearest one. See **PROGRESS TRACKING**.
 
 Examples:
 
 ```
-feature=F03 eval-report=docs/F03-video-upload/eval-report-2026-05-01T14-22-33Z.md failed-items=API-UPLOAD-03,UI-UPLOAD-01 cycle=2
+feature=F01 eval-report=docs/F01-autenticacao-e-controle-de-acesso/eval-report-2026-05-01T14-22-33Z.md failed-items=API-AUTH-03,UI-AUTH-01 cycle=2
 ```
 
 ```
-Fix F03. Eval report at docs/F03-video-upload/eval-report-2026-05-01T14-22-33Z.md. Items API-UPLOAD-03 and UI-UPLOAD-01 failed. Cycle 2.
+Fix F01. Eval report at docs/F01-autenticacao-e-controle-de-acesso/eval-report-2026-05-01T14-22-33Z.md. Items API-AUTH-03 and UI-AUTH-01 failed. Cycle 2.
 ```
 
 ### Mode B fields
@@ -48,11 +48,11 @@ Fix F03. Eval report at docs/F03-video-upload/eval-report-2026-05-01T14-22-33Z.m
 Examples:
 
 ```
-feature=F03 pr=42 cycle=2
+feature=F01 pr=42 cycle=2
 ```
 
 ```
-feature=F03 conflicted-files=apps/web/lib/session.ts,apps/backend/src/main.ts cycle=2
+feature=F01 conflicted-files=apps/web/lib/session.ts,apps/backend/src/main.ts cycle=2
 ```
 
 If any required field for the selected mode is missing or unresolvable → abort naming the field.
@@ -84,6 +84,20 @@ Abort reason (if any): <reason>
 ```
 
 No files written besides code/tests/fixtures/seeds/configs. The chat report is ephemeral; the commit (when produced) is the durable artifact.
+
+---
+
+## PROJECT CONVENTIONS (Catraca)
+
+`CLAUDE.md` wins over anything generic below.
+
+- **Features**: F01–F07 from `docs/PRD.md`; folders `docs/<ID>-<kebab-name>/` (e.g., `docs/F01-autenticacao-e-controle-de-acesso/`).
+- **Backend fixes** (`apps/backend`): load the `clean-arch` skill before editing; keep `domain/` ← `usecase/` ← `infra/`, `src/main.ts` as the only composition root, `process.env` only in `src/config/env.ts`. Handlers validate input and call use cases; they do not catch errors.
+- **Frontend fixes** (`apps/web`): load `tailwindcss-advanced-layouts`; use the tokens and primitives in `docs/design-system/`; keep `apps/web/app/globals.css` limited to tokens.
+- **Validation (Step 5)**: gates fallback is `node .claude/skills/clean-arch/scripts/run-gates.mjs`; tests run with `npm --workspace @catraca/backend run test`; lint/typecheck via `npm run lint` and `npm run typecheck`.
+- **Tests**: every bug fix gets a regression test; mock external I/O (e.g., the simulated payment gateway) with named fake classes, not inline stubs.
+- **Environment**: if a fix needs the app running, use `./scripts/init.sh` / `./scripts/stop.sh`; never run dev servers directly. Browser checks use `playwright-cli`.
+- **Never** create temp files in the project root.
 
 ---
 
