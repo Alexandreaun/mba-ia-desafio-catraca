@@ -213,7 +213,7 @@ Regras:
 - A segunda coluna lista os IDs dos itens do contrato (separados por vírgula) cujo `then` verifica diretamente a afirmação do AC.
 - Um item pode aparecer em múltiplas linhas (cobre múltiplos ACs). Um AC in-scope deve ter ≥ 1 item.
 - Critérios de integração cross-feature da Seção 9 do PRD NÃO estão no manifesto desta feature — pertencem ao contrato da feature que os possui.
-- **ACs por-feature fora de escopo são descartados silenciosamente do manifesto.** Um AC da Seção 9 do PRD para esta feature está fora de escopo quando seu comportamento cai fora do bloco `Included` do `spec.md` da feature (tipicamente porque a verificação pertence a uma feature downstream no grafo de dependências da Seção 8 — ex.: um AC "fail the validate stage" anexado a uma feature de upload cujo estágio de validação é possuído por uma feature de pipeline posterior). ACs descartados não aparecem no manifesto, não geram itens, e não emitem um aviso de console **pelo próprio descarte**. O princípio: todo item neste contrato deve ser testável com esta feature + suas dependências implementadas; ACs que exigem features downstream para serem verificados não podem estar neste contrato. (Esta regra de silêncio é restrita especificamente ao descarte de AC. Outros sinais em tempo de geração — como o aviso de limite flexível em `then` — não são afetados e continuam sendo impressos como projetado.)
+- **ACs por-feature fora de escopo são descartados silenciosamente do manifesto.** Um AC da Seção 9 do PRD para esta feature está fora de escopo quando seu comportamento cai fora do bloco `Included` do `spec.md` da feature (tipicamente porque a verificação pertence a uma feature downstream no grafo de dependências da Seção 8 — ex.: um AC "o painel contabiliza o check-in" anexado à feature de check-in (F06), cuja contagem é possuída pelo painel de vendas (F07), downstream). ACs descartados não aparecem no manifesto, não geram itens, e não emitem um aviso de console **pelo próprio descarte**. O princípio: todo item neste contrato deve ser testável com esta feature + suas dependências implementadas; ACs que exigem features downstream para serem verificados não podem estar neste contrato. (Esta regra de silêncio é restrita especificamente ao descarte de AC. Outros sinais em tempo de geração — como o aviso de limite flexível em `then` — não são afetados e continuam sendo impressos como projetado.)
 
 ### Hard coverage gate
 
@@ -277,8 +277,8 @@ Cinco subseções fixas, sempre nesta ordem. Omita uma subseção por completo q
 | Subseção | Cobre | O que a convenção descoberta do projeto dita |
 |---|---|---|
 | `Runtime services` | processos de longa duração, daemons, binários no PATH dos quais os itens dependem (backend, DB, broker, navegador, ferramentas de CLI) | como o projeto inicia os serviços para os testes (arquivo compose, script npm, etc.) |
-| `Persistent state` | entidades, contas, linhas, mensagens de fila, sessões, tokens, projeções — qualquer coisa que deva existir *dentro* do store/fila/cache do sistema antes dos itens rodarem. Declarado declarativamente ("alice existe com email X, ativa") — nunca operacionalmente ("rode este SQL"). | a convenção de seeding do projeto: migration + arquivo de seed, factories, hooks de setup, helpers de INSERT, etc. O contrato declara O QUE deve ser verdade; o implementador o cumpre da forma como este projeto já cumpre estados similares. |
-| `Static inputs` | arquivos que os itens referenciam por handle: amostras de vídeo, payloads JSON, inputs CSV, arquivos de token assinado, etc. — qualquer coisa que viva em disco em um caminho controlado pelo projeto. Cada entrada: `<caminho>` — `<spec de formato>`. Used by: `<lista de IDs de item>`. | a convenção de caminho de fixture do projeto (`tests/fixtures/`, `__fixtures__/`, `fixtures/`, `cypress/fixtures/`, etc.) descoberta na Descoberta de Padrões. O caminho é reutilizado em todas as features; nunca inventado. |
+| `Persistent state` | entidades, contas, linhas, mensagens de fila, sessões, tokens, projeções — qualquer coisa que deva existir *dentro* do store/fila/cache do sistema antes dos itens rodarem. Declarado declarativamente ("org-a existe com email X, papel organizador") — nunca operacionalmente ("rode este SQL"). | a convenção de seeding do projeto: migration + arquivo de seed, factories, hooks de setup, helpers de INSERT, etc. O contrato declara O QUE deve ser verdade; o implementador o cumpre da forma como este projeto já cumpre estados similares. |
+| `Static inputs` | arquivos que os itens referenciam por handle: payloads JSON (ex.: compra da API de parceiros), inputs CSV, arquivos de token assinado, etc. — qualquer coisa que viva em disco em um caminho controlado pelo projeto. Cada entrada: `<caminho>` — `<spec de formato>`. Used by: `<lista de IDs de item>`. | a convenção de caminho de fixture do projeto (`tests/fixtures/`, `__fixtures__/`, `fixtures/`, `cypress/fixtures/`, etc.) descoberta na Descoberta de Padrões. O caminho é reutilizado em todas as features; nunca inventado. |
 | `Configuration` | env vars, flags de runtime, configurações que os itens assumem | a convenção de test-config do projeto (`.env.test`, `config/test/`, blocos específicos de framework) |
 | `External dependencies` | acesso a rede, sandboxes de terceiros, mock servers, APIs pagas das quais os itens dependem | a convenção de mock do projeto (`tests/mocks/`, handlers MSW, etc.) quando os itens exigem externos simulados |
 
@@ -296,7 +296,7 @@ Fontes por subseção:
 - **Configuration** — leia as Technical Decisions da spec, a seção de env, e quaisquer constantes de cookie/header que os itens referenciam.
 - **External dependencies** — emita apenas quando um item exigir explicitamente egress de rede, um sandbox, ou um mock; caso contrário omita a subseção.
 
-Referências de item a prerequisites usam o mesmo handle declarado aqui. Exemplos: `given: alice is logged in` resolve para a entrada de `Persistent state` de alice; `when: POST /upload with tests/fixtures/sample.mp4` resolve para a entrada de `Static inputs` daquele arquivo. O consumidor lê os Prerequisites primeiro, depois roda os itens sabendo a resolução de cada handle.
+Referências de item a prerequisites usam o mesmo handle declarado aqui. Exemplos: `given: org-a is logged in` resolve para a entrada de `Persistent state` de org-a; `when: POST /api/partner/events/{eventId}/purchases with tests/fixtures/partner/purchase-valid.json` resolve para a entrada de `Static inputs` daquele arquivo. O consumidor lê os Prerequisites primeiro, depois roda os itens sabendo a resolução de cada handle.
 
 ### Descoberta de Convenção do Projeto (o princípio de reuso)
 
@@ -320,7 +320,7 @@ Regras de reuso:
 - **Prerequisites** = bootstrap do **ambiente**: serviços no ar, fixtures fornecidas, env vars definidas, contas pré-semeadas. Verificado uma vez antes de qualquer item rodar.
 - **Common given** (por capability) = preparação do **estado**: qual fixture é a "atual", qual sessão está ativa, qual linha é o sujeito do teste. Reaplicado por item via `given:`.
 
-Uma entrada de Prerequisites estabelece "alice existe com senha Pass1234". Um `Common given` diz "alice está logada para os itens desta capability".
+Uma entrada de Prerequisites estabelece "org-a existe com senha Pass1234". Um `Common given` diz "org-a está logado para os itens desta capability".
 
 ---
 
@@ -352,11 +352,11 @@ Ordem das operações. Os passos 1–4 são preparação global; os passos 5+ it
 - `## Service` emitido sem um consumidor externo nomeado.
 - Itens cuja verificação exige uma feature listada como downstream na Seção 8 do PRD (uma feature que depende desta) — esses itens pertencem ao contrato da feature downstream.
 - Prerequisites descritos como snapshots do estado atual ("o arquivo em X contém Y"). Prerequisites são requisitos prospectivos ("um arquivo em X com formato Y deve ser fornecido").
-- Handles em itens (nomes de entidade como "alice"; caminhos de arquivo em `Static inputs`) que não têm uma declaração correspondente na subseção de Prerequisites apropriada.
+- Handles em itens (nomes de entidade como "org-a"; caminhos de arquivo em `Static inputs`) que não têm uma declaração correspondente na subseção de Prerequisites apropriada.
 - **Declarações órfãs**: entradas em `Persistent state` ou `Static inputs` que nunca são referenciadas pelo `given` ou `when` de nenhum item. Toda entrada declarada deve ter ao menos um item consumidor citado em sua cláusula `Used by:`.
 - Caminhos de static-input inventados pela skill em vez de derivados da convenção de caminho de fixture descoberta do projeto.
-- Entradas de persistent-state escritas operacionalmente ("rode este SQL", "execute este arquivo de seed") em vez de declarativamente ("alice existe com atributos X"). COMO o estado é produzido é trabalho do implementador, ancorado na convenção de seeding do projeto; o contrato só declara O QUE deve existir.
-- Confundir persistent state com static inputs (ex.: declarar uma conta sob `Static inputs` ou um arquivo de vídeo sob `Persistent state`).
+- Entradas de persistent-state escritas operacionalmente ("rode este SQL", "execute este arquivo de seed") em vez de declarativamente ("org-a existe com atributos X"). COMO o estado é produzido é trabalho do implementador, ancorado na convenção de seeding do projeto; o contrato só declara O QUE deve existir.
+- Confundir persistent state com static inputs (ex.: declarar uma conta sob `Static inputs` ou um payload JSON sob `Persistent state`).
 
 ---
 

@@ -15,15 +15,15 @@ The skill is **stack-agnostic** and **independent**: it does not import or refer
 
 Free-form. Resolve a feature folder containing a `contract.md` and produce a verdict report. Accepted shapes:
 
-- Feature ID (`F03`, `F12`).
-- Feature folder (`docs/F03-video-upload/`, `./F03/`).
-- File inside the feature folder (`docs/F03-video-upload/contract.md`).
-- Feature name kebab-cased or fuzzy (`video upload`, `Video Upload`).
+- Feature ID (`F01`, `F04`).
+- Feature folder (`docs/F01-autenticacao-e-controle-de-acesso/`, `./F01/`).
+- File inside the feature folder (`docs/F01-autenticacao-e-controle-de-acesso/contract.md`).
+- Feature name kebab-cased or fuzzy (`autenticacao e controle de acesso`, `Autenticação e Controle de Acesso`).
 - Optional `progress-path=<path>` pointing at the project's `prd_progress.json`. If omitted, the skill searches up from CWD (max 4 levels) for the nearest one. See **PROGRESS TRACKING**.
 
 Optional natural-language overrides anywhere in the input:
 
-- `only API`, `only API-UPLOAD-03`, `only API and E2E`, `skip UI`.
+- `only API`, `only API-AUTH-03`, `only API and E2E`, `skip UI`.
 - `only failed-last-run` — re-run only items marked `FAIL` or `BLOCKED` in the most recent `eval-report-<ISO-timestamp>.md` for this feature.
 - `keep env` — skip teardown; leave DB and tmpdir for manual inspection.
 - `pause on first failure` — stop after the first FAIL.
@@ -44,6 +44,19 @@ Two artifacts per run:
 3. **Screenshots** (UI/E2E runs only) at `<feature-folder>/eval-screenshots-<ISO-timestamp>/`. Sibling of the report; referenced from item Evidence. Not gitignored.
 
 No other files are written. No commits are produced. No code changes are made.
+
+---
+
+## PROJECT CONVENTIONS (Catraca)
+
+These are the layer-2 answers (Step 2) for this project; `CLAUDE.md` wins over anything generic below.
+
+- **Features**: F01–F07 from `docs/PRD.md`; folders `docs/<ID>-<kebab-name>/` (e.g., `docs/F01-autenticacao-e-controle-de-acesso/`). Monorepo: `apps/backend` (Fastify + Prisma, clean architecture) and `apps/web` (Next.js); Postgres via `docker-compose.yml`.
+- **Bring-up / tear-down**: start the environment with `./scripts/init.sh` and stop it with `./scripts/stop.sh` (`--clean` drops the branch database). Never run app dev servers directly.
+- **Gates**: `node .claude/skills/clean-arch/scripts/run-gates.mjs` when the contract has no `## Quality gates` section. Do not create replacement gates.
+- **UI / E2E driver**: `playwright-cli` (load its skill). Do not use the Playwright test runner and do not create `e2e/` folders.
+- **Visual baseline reference**: the designed pages in `docs/design-system/pages/catraca-pages.html` and tokens in `docs/design-system/tokens/catraca-tokens.html`.
+- **Never** create temp files in the project root; use `<os.tmpdir()>` as Step 3 already prescribes.
 
 ---
 
@@ -82,14 +95,14 @@ What the skill needs to know after Step 2 (absent knowledge is recorded and info
 - How to seed the Persistent state declared in the contract.
 - How to start, health-check, and stop each service declared under `Runtime services`.
 - How to reset state between items (the project's preferred mechanism, or a sensible default for the detected stack).
-- Where Static inputs live and how to verify their intrinsic properties (tools the contract names — `ffprobe`, `file`, size checks, etc.).
+- Where Static inputs live and how to verify their intrinsic properties (tools the contract names — `jq`, `node -e`, `file`, size checks, etc.).
 - How to drive each surface declared in the contract (HTTP, UI, E2E, Service, CLI, Worker, Event).
 
 ### Step 3 — Pre-run cleanup
 
 Before bringing anything up, scan for orphaned resources from previous evaluator runs and remove them. **Only remove resources whose names match the skill's marker** — never anything else.
 
-**Marker definition (pinned).** `<feature-id>` is the leading `F<N>` segment of the feature folder name, lowercased and stripped of non-alphanumeric characters (e.g., folder `F03-video-upload` → `f03`). The skill MUST use this exact form in every marker — DB name, tmpdir path, lockfile path, report file references — so cleanup matches creation byte-for-byte across runs.
+**Marker definition (pinned).** `<feature-id>` is the leading `F<N>` segment of the feature folder name, lowercased and stripped of non-alphanumeric characters (e.g., folder `F01-autenticacao-e-controle-de-acesso` → `f01`). The skill MUST use this exact form in every marker — DB name, tmpdir path, lockfile path, report file references — so cleanup matches creation byte-for-byte across runs.
 
 **Concurrent-run safety.** Before removing anything, scan candidate `processes.lock` files for live PIDs (any PID listed that responds to a `kill -0` signal is alive). **If any candidate lockfile has at least one live PID, abort the new run** with a message of the form: `concurrent evaluator run detected for <feature-id>: PID <N> alive in <lockfile>. Wait for it to finish or stop it, then re-run.` Do NOT remove that lockfile, its tmpdir, or any DB associated with its run-id — the live run owns them.
 
@@ -190,7 +203,7 @@ If the skill cannot drive a surface (e.g., a `Worker` surface for a queue techno
 
 **Visual baseline (UI / E2E only).** Driving the browser is not enough — the rendered state must also be sound. After each `when` that affects the DOM, define a **scope** = the elements named in the item's `then` bullets (their subtree) ∪ any element that became visible as a result of the action — overlays mounted as portals in `document.body`, dropdowns/menus/popovers nested locally inside the trigger's container, tooltips, dialogs, comboboxes, and similar floating surfaces. The mounting location does not matter; visibility-on-action does. When the action opens such a surface, the visual baseline MUST run **between opening the surface and any further click inside it** — open the surface, screenshot, run both passes against the open state, only then proceed to click an item or close. Reaching downstream state (navigation, mutation) is NOT evidence that the surface was visually valid; the open state must be inspected on its own. When the same trigger repeats across many cards/rows/cells, exercise at least one **boundary instance** (the lowest/rightmost visible row, or the one nearest a scroll/overflow edge) in addition to the first; clipping bugs almost always surface only at the periphery. Inside the scope, run two passes:
 
-- **Mechanical (deterministic, no `*`):** media (`<img>`, `<video>`, `<picture>`, `background-image`) must have actually loaded — request 2xx AND `naturalWidth/Height > 0` (or `readyState >= HAVE_CURRENT_DATA` for video). A broken-image icon is not a valid placeholder unless the contract bullet explicitly asserts a fallback. Visible nodes must sit inside the viewport, not be clipped by an ancestor's `overflow`, and be hit-testable at their center via `elementFromPoint` (catches z-index/stacking bugs).
+- **Mechanical (deterministic, no `*`):** media (`<img>`, `<picture>`, `background-image`, icons, logos) must have actually loaded — request 2xx AND `naturalWidth/Height > 0`. A broken-image icon is not a valid placeholder unless the contract bullet explicitly asserts a fallback. Visible nodes must sit inside the viewport, not be clipped by an ancestor's `overflow`, and be hit-testable at their center via `elementFromPoint` (catches z-index/stacking bugs).
 - **LLM-vision (flagged `*`):** take a screenshot of the affected viewport, look only at the scope, and report any clipping, overlap, broken render, layout collapse, or other visual anomaly the mechanical pass missed.
 
 Each finding becomes a synthetic bullet on the item, recorded under Evidence with the screenshot path. Synthetic bullets behave like any contract bullet: failure → item FAIL → AC ✗. They are not transport errors and do not contribute to the service-death threshold.
@@ -305,7 +318,7 @@ This single write covers every termination path. No write happens before Step 8 
 - Execute items sequentially in pyramid order: Service → HTTP API → CLI → Worker → Event → UI → E2E.
 - Reset state between every item using the project's discovered reset mechanism.
 - Translate `then` bullets via `references/assertion-patterns.md` mechanically when patterns match; flag the item with `*` and log interpretation when they do not.
-- For UI/E2E items, run the visual baseline (Step 6.6) — DOM/click success is not enough on its own. A clipped overlay, a broken thumbnail, or a layout that visibly collapsed must FAIL the item even if every contract bullet would otherwise pass.
+- For UI/E2E items, run the visual baseline (Step 6.6) — DOM/click success is not enough on its own. A clipped overlay, a broken image or icon, or a layout that visibly collapsed must FAIL the item even if every contract bullet would otherwise pass.
 - Mark items as one of `PASS / FAIL / BLOCKED / MANUAL / SKIPPED`. Project ACs as `✓ / ✗ / ⊘`.
 - Persist the report at `<feature-folder>/eval-report-<ISO-timestamp>.md` following `references/report-template.md`. The `<ISO-timestamp>` placeholder is the same run-id used in the DB name and tmpdir, byte-stable across all references.
 - Clean up only resources whose names match the skill's markers (`eval_<feature-id>_*` for DBs, `evaluator-<feature-id>-*` for tmpdirs, PIDs in own lockfile). Never touch anything else.
