@@ -1,13 +1,15 @@
 ## Environment
 
+- Monorepo: `apps/backend` is the Fastify + clean-arch API; `apps/web` is the Next.js frontend. Postgres runs via `docker-compose.yml`.
 - Use `./scripts/init.sh` to start the project.
 - Use `./scripts/stop.sh` to stop dev processes.
 - Use `./scripts/stop.sh --clean` to stop processes and reset generated local state. It drops the branch database when DB support is enabled.
 - Do not run app dev servers directly.
+- Before starting any task, init the Environment.
 
 ## Backend
 
-- Before backend work, ask the user to load/use the `clean-arch` skill.
+- Before backend work, you must load/use the `clean-arch` skill.
 - Follow clean architecture: `domain/` <- `usecase/` <- `infra/`.
 - `src/main.ts` is the composition root and the only place that wires concrete infra classes.
 - `process.env` is only allowed in `src/config/env.ts`.
@@ -18,7 +20,7 @@
 ## Frontend Tests
 
 - Always use playwright-cli for any type of navigation test. Load playwright-cli skill. Do not use Playwright. Do not create e2e folders for playwright tests.
-- Use the design system and pages: `docs/design-system/` to confirm the UI matches the design.
+- Use the design system and pages: `docs/design-system` to confirm the UI matches the design.
 - Do not create granular tests. Only critical ones that can change business rules or important behavier on the UI
 
 ## Frontend UI Design and Styling
@@ -32,11 +34,11 @@
 ## Code Style
 
 - Keep functions small, focused, and explicitly typed.
-- Prefer small modules over large files; split by responsibility.
-- Use specific names. Avoid vague names like `data`, `handler`, or `Manager`.
+- Prefer small modules over large files; Follow SOLID (SRP), a component must have only one reason for change
 - Avoid `any`, duplicated logic, and deep nesting.
 - Error messages must include the offending value and expected shape.
 - Comments explain why, not what.
+- Early returns over nested ifs. Max 2 levels of indentation.
 
 ## Tests And Logs
 
