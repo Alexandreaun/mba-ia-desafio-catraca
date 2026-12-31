@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InvalidCredentialsError } from "@/domain/user/errors";
 import { User } from "@/domain/user/user.entity";
-import { UserInMemoryRepository } from "@/infra/repository/user/user.in-memory-repository";
+import { FakeUserRepository } from "../../../tests/_shared/fakes/fake-user-repository";
 import { FakePasswordHasher } from "../../../tests/_shared/fakes/fake-password-hasher";
 import { FakeSessionTokens } from "../../../tests/_shared/fakes/fake-session-tokens";
 import { AuthenticateUserUseCase } from "./authenticate-user.usecase";
@@ -10,7 +10,7 @@ describe("AuthenticateUserUseCase", () => {
   let useCase: AuthenticateUserUseCase;
 
   beforeEach(async () => {
-    const users = new UserInMemoryRepository();
+    const users = new FakeUserRepository();
     await users.save(restore("p1", "carla@catraca.dev", "PARTICIPANT"));
     await users.save(restore("o1", "ana@catraca.dev", "ORGANIZER"));
     useCase = new AuthenticateUserUseCase(users, new FakePasswordHasher(), new FakeSessionTokens());

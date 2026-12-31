@@ -46,3 +46,25 @@ After editing `apps/backend/prisma/schema.prisma`, create a migration with:
 
 When generated with Next.js, `./scripts/init.sh` starts both backend and web.
 The web app calls the backend server-side through `BACKEND_INTERNAL_URL`.
+
+## Auth and seed accounts
+
+`./scripts/init.sh` generates `AUTH_JWT_SECRET` once and writes the same value to
+`apps/backend/.env`, `apps/backend/.env.test` and `apps/web/.env.local`: the backend
+signs the session JWT and the web verifies it locally.
+
+It also creates and migrates the branch test database (`catraca_<branch>_test`, used by
+`npm --workspace @catraca/backend run test` through `apps/backend/.env.test`) and runs the
+idempotent seed after the migrations. Re-run it manually with:
+
+```bash
+npm --workspace @catraca/backend run seed
+```
+
+Seed accounts (password `catraca123` for all):
+
+| Handle | Name | E-mail | Role |
+|---|---|---|---|
+| org-a | Ana Organizadora | `ana@catraca.dev` | ORGANIZER |
+| org-b | Bruno Organizador | `bruno@catraca.dev` | ORGANIZER |
+| participante | Carla Participante | `carla@catraca.dev` | PARTICIPANT |

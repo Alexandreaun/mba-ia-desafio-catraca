@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { EmailAlreadyRegisteredError, InvalidPasswordError } from "@/domain/user/errors";
-import { UserInMemoryRepository } from "@/infra/repository/user/user.in-memory-repository";
+import { FakeUserRepository } from "../../../tests/_shared/fakes/fake-user-repository";
 import { FakePasswordHasher } from "../../../tests/_shared/fakes/fake-password-hasher";
 import { FakeSessionTokens } from "../../../tests/_shared/fakes/fake-session-tokens";
 import { RegisterUserUseCase } from "./register-user.usecase";
@@ -8,11 +8,11 @@ import { RegisterUserUseCase } from "./register-user.usecase";
 const input = { name: "Nova Conta", email: "Nova.Conta@example.com", password: "senha1234" };
 
 describe("RegisterUserUseCase", () => {
-  let users: UserInMemoryRepository;
+  let users: FakeUserRepository;
   let useCase: RegisterUserUseCase;
 
   beforeEach(() => {
-    users = new UserInMemoryRepository();
+    users = new FakeUserRepository();
     useCase = new RegisterUserUseCase(users, new FakePasswordHasher(), new FakeSessionTokens());
   });
 
