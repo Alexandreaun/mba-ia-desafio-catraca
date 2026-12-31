@@ -37,7 +37,7 @@ No files are written besides code changes and commit objects. The chat report is
 
 ---
 
-## PROJECT CONVENTIONS (Catraca)
+## PROJECT CONVENTIONS
 
 This project's `CLAUDE.md` takes precedence over the generic steps below. In particular:
 
