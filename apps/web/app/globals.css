@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Catraca design tokens — docs/design-system/tokens/catraca-tokens.html */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-tomate: #d8321a;
+  --color-tomate-texto: #b92812;
+  --color-tomate-escuro: #8e1c0b;
+  --color-tomate-claro: #ff6a4d;
+  --color-amarelo: #ffc531;
+  --color-amarelo-claro: #fff0c4;
+  --color-verde: #17594a;
+  --color-azul: #2f5db8;
+  --color-tinta: #1c1a1e;
+  --color-texto-2: #57505a;
+  --color-texto-3: #625c64;
+  --color-contorno: #8d868b;
+  --color-cinza-400: #b9b2b7;
+  --color-cinza-350: #cfc9cd;
+  --color-cinza-300: #d3cdd1;
+  --color-cinza-200: #e2dee0;
+  --color-cinza-100: #f0edef;
+  --color-cinza-50: #f5f3f4;
+  --color-branco: #ffffff;
+
+  --radius-barra: 4px;
+  --radius-selo: 6px;
+  --radius-controle-sm: 9px;
+  --radius-controle: 10px;
+  --radius-aviso: 12px;
+  --radius-midia: 14px;
+  --radius-painel: 16px;
+  --radius-destaque: 18px;
+
+  --font-archivo: var(--fonte-archivo), "Helvetica Neue", Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --altura-sm: 44px;
+  --altura-md: 48px;
+  --altura-lg: 52px;
+  --altura-xl: 56px;
+}
+
+/* Horizontal page gutter shared by the top bar and every page section. */
+@utility px-pagina {
+  padding-inline: max(clamp(16px, 5vw, 64px), calc((100% - 1152px) / 2));
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--color-branco);
+  color: var(--color-tinta);
+  font-family: var(--font-archivo);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-azul);
+  outline-offset: 2px;
 }

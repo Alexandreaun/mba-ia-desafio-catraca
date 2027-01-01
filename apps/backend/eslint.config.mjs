@@ -27,6 +27,7 @@ export default [
         process: "readonly",
         setImmediate: "readonly",
         setTimeout: "readonly",
+        URL: "readonly",
       },
     },
     plugins: {
