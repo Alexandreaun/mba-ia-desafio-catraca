@@ -13,7 +13,7 @@ End-to-end orchestrator for getting a feature from `spec.md + plan.md + contract
 
 The orchestrator never edits code itself. Never invokes any of the three skills inline — every invocation goes through a `general-purpose` subagent so each skill's run lives in its own context window.
 
-Read-only on the project except for the journal file, the lockfile, and the target feature's entry in `prd_progress.json`. Never modifies code, contracts, specs, plans. Never commits inline. Pushes and opens PRs ONLY in Step 7 (PR creation flow), and only when the loop reached `success` and the current branch is not the project's default branch.
+Read-only on the project except for the journal file, the lockfile, and the target feature's entry in `prd_progress.json`. Never modifies code, contracts, specs, plans. Never commits inline. Pushes and opens PRs ONLY in Step 7 (PR creation flow), and only when the loop reached `success` and the current branch is neither the PR target branch (`dev`) nor the project's default branch.
 
 ## INPUT
 
@@ -286,15 +286,15 @@ If the final status is `success`, proceed to **Step 7 — PR creation flow**. Fo
 
 ### Step 7 — PR creation flow (only on `success`)
 
-Triggered exclusively when Step 6 computed `success`. Goal: open a pull request from the current feature branch to the project's default branch, with the feature integrated against the latest default-branch state.
+Triggered exclusively when Step 6 computed `success`. Goal: open a pull request from the current feature branch to the **target branch `dev`** (not the repository's default branch), with the feature integrated against the latest `dev` state.
 
-**7.1 — Safety check.** Determine the project's default branch via `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` (e.g., `main`). If the current branch (`git branch --show-current`) equals the default branch, abort PR creation and finalize with status `success` plus a chat-report warning: `"Cannot open PR from default branch <main> to itself. Re-invoke from a feature branch if you want a PR."`. The work itself is still done; only the PR step is skipped.
+**7.1 — Safety check.** The target branch is `dev`. Confirm it exists on the remote via `git ls-remote --exit-code --heads origin dev`; if it does not, abort PR creation and finalize with status `success` plus a chat-report warning: `"Target branch dev not found on origin. Create it or open the PR by hand."`. Also determine the project's default branch via `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` (e.g., `main`). If the current branch (`git branch --show-current`) equals `dev` or the default branch, abort PR creation and finalize with status `success` plus a chat-report warning: `"Cannot open PR from <current-branch> to dev. Re-invoke from a feature branch if you want a PR."`. The work itself is still done; only the PR step is skipped.
 
-**7.2 — Sync with the default branch.** Fetch and merge the latest default branch into the current feature branch. Operates on whatever branch is checked out — works correctly inside a `git worktree`.
+**7.2 — Sync with the target branch.** Fetch and merge the latest `dev` into the current feature branch. Operates on whatever branch is checked out — works correctly inside a `git worktree`.
 
 ```
-git fetch origin <default-branch>
-git merge origin/<default-branch>
+git fetch origin dev
+git merge origin/dev
 ```
 
 Three outcomes:
@@ -334,7 +334,7 @@ Outcomes:
 **7.4 — Re-run evaluator.** Because the merge changed code on the feature branch, validate the post-merge state. Spawn a `general-purpose` subagent and run the evaluator (same prompt template as Step 5.1, with `cycle += 1`).
 
 - `clean` → the merge did not break anything; proceed to Step 7.5.
-- Anything other than `clean` → re-enter the normal verification loop at Step 5.2 (decision tree: stop or continue). The merge counts as a code change, so the regular fix-runner / re-eval cycles apply. After the loop terminates, recompute Step 6's final status. If it still ends up as `success`, do NOT re-do Step 7.2 (only one merge per orchestrator run — avoids race conditions when main advances during the cycle); jump straight to Step 7.5. If status is no longer `success`, skip Step 7.5–7.7 and go to Step 8.
+- Anything other than `clean` → re-enter the normal verification loop at Step 5.2 (decision tree: stop or continue). The merge counts as a code change, so the regular fix-runner / re-eval cycles apply. After the loop terminates, recompute Step 6's final status. If it still ends up as `success`, do NOT re-do Step 7.2 (only one merge per orchestrator run — avoids race conditions when dev advances during the cycle); jump straight to Step 7.5. If status is no longer `success`, skip Step 7.5–7.7 and go to Step 8.
 
 **7.5 — Push the branch.**
 
@@ -420,7 +420,7 @@ The `## Closes` section in the template above is **conditional**: emit the secti
 Invoke:
 
 ```
-gh pr create --title "<title>" --body "$(cat <<'EOF'
+gh pr create --base dev --title "<title>" --body "$(cat <<'EOF'
 <body content above>
 EOF
 )"
@@ -432,7 +432,7 @@ Capture the returned PR URL. If `gh pr create` fails, finalize with status `succ
 
 1. **Last-evaluator `keep env` (if user requested it AND the final status is not `success`)** — re-invoke evaluator one more time with `keep env` appended, so the user has a live environment to inspect. Log this re-invocation in the journal as a special "post-finalize" entry; its status is informational only (does not change the final orchestrator status).
 
-2. **Write the journal's final block** with: final status, total cycles, total commits across cycles (sum of phase commits + fix commits), paths to all eval-reports produced (one per evaluator invocation), aggregate failed/blocked items left, journal soft-fails, plus PR section: PR URL (when opened), or "PR not opened: <reason>" (when blocked or skipped due to default-branch / push failure / gh failure).
+2. **Write the journal's final block** with: final status, total cycles, total commits across cycles (sum of phase commits + fix commits), paths to all eval-reports produced (one per evaluator invocation), aggregate failed/blocked items left, journal soft-fails, plus PR section: PR URL (when opened), or "PR not opened: <reason>" (when blocked or skipped due to target/default-branch check / push failure / gh failure).
 
 3. **Release the lockfile** at `<feature-folder>/.orchestrate.lock`. Idempotent.
 
@@ -486,7 +486,7 @@ This orchestrator delegates most `prd_progress.json` writes to the three sub-ski
 - `fix-runner` increments `cycles` once per cycle. Status untouched.
 
 The orchestrator's direct writes are limited to two cases:
-1. **Setting `status="pr-blocked"`** — a status only the orchestrator can produce, when Step 7's merge with the default branch produces conflicts that `fix-runner` (Mode B) cannot resolve. This is the orchestrator's only `status` write.
+1. **Setting `status="pr-blocked"`** — a status only the orchestrator can produce, when Step 7's merge with the target branch (`dev`) produces conflicts that `fix-runner` (Mode B) cannot resolve. This is the orchestrator's only `status` write.
 2. **Augmenting `failure_reason`** in terminal-failure cases (`exhausted`, `stuck`, `aborted`) to surface orchestrator-level context the sub-skills cannot know on their own.
 
 **Locating the file:**
@@ -516,7 +516,7 @@ The orchestrator's direct writes are limited to two cases:
   - `failure_reason` ← `"orchestrator aborted: <reason>"` (reason from the journal's abort entry; ≤200 chars)
   - `updated_at` ← now
   - Status untouched (whatever the last sub-skill set; for pre-phase aborts, `implement-feature` already wrote `fail` with its own failure_reason — the orchestrator overwrites it to add orchestrator framing).
-- **`pr-blocked`** (Step 7's merge with the default branch produced conflicts that `fix-runner` Mode B could not resolve) →
+- **`pr-blocked`** (Step 7's merge with the target branch (`dev`) produced conflicts that `fix-runner` Mode B could not resolve) →
   - `status` ← `"pr-blocked"` (the only status the orchestrator writes directly; overwrites the `done` left by the last evaluator because the integration step revealed the work is not yet shippable)
   - `completed_at` ← `null` (the prior evaluator's `clean` verdict had set this; clearing it keeps the schema invariant `completed_at` ≠ null ⇔ status == `done`. The work isn't completed-shipped — only completed-locally — so the field must reset)
   - `failure_reason` ← `"unresolvable merge conflict in <files>: <fix-runner abort_reason>"` (≤200 chars)
@@ -542,7 +542,7 @@ The orchestrator's annotation is purely for forensic clarity in the JSON. The jo
 - Honor the orchestrator-level overrides exactly (`max N retries`, `no retries`, `unlimited retries`, `pause between cycles`, `keep eval env`, `progress-path=<path>`) and forward everything else into the cycle-0 implementer prompt.
 - Release the lockfile on any termination path, including aborts.
 - Forward `progress-path=<path>` to every sub-skill subagent prompt when received as input, so `implement-feature`, `evaluator`, and `fix-runner` all write to the same `prd_progress.json`. Append orchestrator-level `failure_reason` per **PROGRESS TRACKING** at Step 8 in `exhausted` / `stuck` / `aborted` cases; write `status="pr-blocked"` plus `failure_reason` in the `pr-blocked` case.
-- When Step 6 computes `success`, run Step 7 (PR creation flow): safety-check the current branch is not the default branch, fetch + merge `origin/<default>`, dispatch `fix-runner` Mode B if conflicts arise, re-evaluate after the merge, push the branch, then `gh pr create` with the canonical title (`feat(F<ID>): <Feature Name>`) and the body template documented in Step 7. Skip Step 7 cleanly (warn in chat report, status stays `success`) when the branch is the default branch, push fails, or `gh pr create` fails — the work is done; only the announcement step couldn't complete.
+- When Step 6 computes `success`, run Step 7 (PR creation flow): safety-check that `origin/dev` exists and the current branch is neither `dev` nor the default branch, fetch + merge `origin/dev`, dispatch `fix-runner` Mode B if conflicts arise, re-evaluate after the merge, push the branch, then `gh pr create --base dev` with the canonical title (`feat(F<ID>): <Feature Name>`) and the body template documented in Step 7. Skip Step 7 cleanly (warn in chat report, status stays `success`) when `dev` is missing, the branch is `dev` or the default branch, push fails, or `gh pr create` fails — the work is done; only the announcement step couldn't complete.
 - Detect existing PRs via `gh pr list --head <branch>` before `gh pr create`; if present, push only and report the existing URL.
 - Look up the matching open `[F<ID>]` issue (created by `spec-writer`) via `gh issue list --search "[F<ID>] in:title" --state open --json number,url --limit 5` immediately before composing the PR body in Step 7.7. When a match exists, inject `## Closes\n\nCloses #<N>` into the body so GitHub auto-closes the issue on merge; when none exists or `gh` fails, omit the section entirely and continue.
 
@@ -552,7 +552,7 @@ The orchestrator's annotation is purely for forensic clarity in the JSON. The jo
 - Override `status` in `prd_progress.json` outside the `pr-blocked` case. Status is otherwise owned by the sub-skills (`implement-feature` / `evaluator` / `fix-runner`); the orchestrator only annotates `failure_reason` in terminal-failure cases.
 - Push or open PRs outside Step 7. No push during the verification loop, no PR opened on `manual-pending` / `stuck` / `exhausted` / `aborted` / `pr-blocked`.
 - Force-push (`git push --force` or `--force-with-lease`). Step 7 uses plain `git push` only — the merge approach was chosen specifically to avoid history rewrites that would require force-push.
-- Open a PR from the project's default branch to itself. Step 7's safety check aborts PR creation when the current branch equals the default branch.
+- Open a PR from `dev` or the project's default branch, or to any base other than `dev`. Step 7's safety check aborts PR creation when the current branch equals `dev` or the default branch, and `gh pr create` always passes `--base dev`.
 - Modify any feature entry in `prd_progress.json` other than the target feature's. Never modify top-level fields.
 - Skip the lockfile check. Concurrent runs on the same feature are unsafe and the lockfile is the cheap insurance.
 - Forward orchestrator-level overrides to the implementer (they are consumed by the orchestrator). Forward non-orchestrator overrides to evaluator or fix-runner — they have their own override grammars and the orchestrator doesn't translate. The single exception is `progress-path=<path>`: although it is orchestrator-level, it IS forwarded verbatim to all three sub-skills so they all write to the same `prd_progress.json` (per **PROGRESS TRACKING**).
