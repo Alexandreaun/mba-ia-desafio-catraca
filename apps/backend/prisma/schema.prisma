@@ -6,3 +6,19 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum UserRole {
+  PARTICIPANT
+  ORGANIZER
+}
+
+model User {
+  id           String   @id(map: "pk_users") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @db.VarChar(120)
+  email        String   @unique(map: "uq_users_email") @db.VarChar(254)
+  passwordHash String   @map("password_hash") @db.VarChar(100)
+  role         UserRole
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("users")
+}

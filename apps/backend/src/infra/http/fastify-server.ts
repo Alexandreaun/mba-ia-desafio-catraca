@@ -3,27 +3,33 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest,
 } from "fastify";
+import type { Actor } from "@/domain/access/actor.vo";
 import { toHttpResponse } from "./error-handler";
 import type { HttpMethod, HttpRequest, HttpRoute } from "./types";
+
+type Authenticator = { authenticate(req: HttpRequest): Promise<Actor | undefined> };
 
 type BuildFastifyServerInput = {
   routes: HttpRoute[];
   logger: { level: "debug" | "info" | "warn" | "error" };
+  authenticator?: Authenticator;
 };
+
+const anonymous: Authenticator = { authenticate: () => Promise.resolve(undefined) };
 
 export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInstance {
   const app = Fastify({ logger: input.logger });
   registerErrorHandler(app);
-  registerRoutes(app, input.routes);
+  registerRoutes(app, input.routes, input.authenticator ?? anonymous);
   return app;
 }
 
-function registerRoutes(app: FastifyInstance, routes: HttpRoute[]): void {
+function registerRoutes(app: FastifyInstance, routes: HttpRoute[], authenticator: Authenticator): void {
   for (const route of routes) {
     app.route({
       method: route.method,
       url: route.path,
-      handler: async (request, reply) => handleRoute(route, request, reply),
+      handler: async (request, reply) => handleRoute(route, authenticator, request, reply),
     });
   }
 }
@@ -38,10 +44,13 @@ function registerErrorHandler(app: FastifyInstance): void {
 
 async function handleRoute(
   route: HttpRoute,
+  authenticator: Authenticator,
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const response = await route.handler.handle(toHttpRequest(route.method, request));
+  const httpRequest = toHttpRequest(route.method, request);
+  const user = await authenticator.authenticate(httpRequest);
+  const response = await route.handler.handle(user ? { ...httpRequest, user } : httpRequest);
   void reply.status(response.status);
   setHeaders(reply, response.headers);
   return response.body ?? null;

@@ -43,9 +43,11 @@ drop_database() {
     if [ -f "$PROJECT_DIR/docker-compose.yml" ] && command -v docker > /dev/null 2>&1 \
         && docker ps --format '{{.Names}}' 2>/dev/null | grep -qE '(^|[-_])postgres([-_]|$)'; then
         PGPASSWORD=postgres dropdb --if-exists -h 127.0.0.1 -p "$APP_PG_PORT" -U postgres "$APP_DB_NAME" || true
+        PGPASSWORD=postgres dropdb --if-exists -h 127.0.0.1 -p "$APP_PG_PORT" -U postgres "$APP_TEST_DB_NAME" || true
         return
     fi
     dropdb --if-exists -h 127.0.0.1 -p "$APP_PG_PORT" -U "$USER" "$APP_DB_NAME" || true
+    dropdb --if-exists -h 127.0.0.1 -p "$APP_PG_PORT" -U "$USER" "$APP_TEST_DB_NAME" || true
 }
 
 kill_pid_file "backend"

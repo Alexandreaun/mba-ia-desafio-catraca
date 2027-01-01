@@ -1,16 +1,18 @@
-import { getHelloMessage } from "@/lib/backend";
+import EstadoVazio from "@/components/EstadoVazio";
+import Titulo from "@/components/Titulo";
 
-export default async function Home() {
-  const message = await getHelloMessage();
-
+/** Showcase shell until F02 lists the published events. */
+export default function Vitrine() {
   return (
-    <main className="min-h-screen bg-neutral-950 px-6 py-16 text-neutral-50">
-      <section className="mx-auto flex max-w-3xl flex-col gap-6">
-        <p className="text-sm uppercase text-emerald-300">catraca</p>
-        <h1 className="text-4xl font-semibold tracking-normal sm:text-5xl">
-          {message}
-        </h1>
+    <>
+      <section className="flex flex-col gap-7 bg-tomate px-pagina pt-10 pb-14 text-branco">
+        <Titulo className="max-w-[560px] text-[clamp(30px,4vw,44px)] tracking-[-0.01em]">
+          Shows de bar, workshops e meetups perto de você
+        </Titulo>
       </section>
-    </main>
+      <main className="flex flex-col gap-7 px-pagina pt-10 pb-18">
+        <EstadoVazio>Nenhum evento à venda no momento.</EstadoVazio>
+      </main>
+    </>
   );
 }
