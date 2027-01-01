@@ -22,6 +22,19 @@
   --color-cinza-50: #f5f3f4;
   --color-branco: #ffffff;
 
+  --color-status-confirmado: #17594a;
+  --color-status-pendente: #ffc531;
+  --color-status-cancelado: #d3cdd1;
+  --color-status-estornado: #2f5db8;
+  --color-status-recusado: #8e1c0b;
+  --color-pendente-grafico: #e0a100;
+
+  --color-cartaz-ambar: #f0a81c;
+  --color-cartaz-azul-escuro: #1b3c80;
+  --color-cartaz-ceu: #bfd9e8;
+  --color-cartaz-rosa: #f6c9d3;
+  --color-cartaz-verde-escuro: #114337;
+
   --radius-barra: 4px;
   --radius-selo: 6px;
   --radius-controle-sm: 9px;

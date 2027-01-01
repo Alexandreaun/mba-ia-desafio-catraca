@@ -31,6 +31,6 @@ const TAMANHOS: Record<TamanhoBotao, string> = {
 /** Button. With `href` it becomes a link with the same look. */
 export default function Botao({ variante = "principal", tamanho = "normal", href, type = "button", className = "", ...resto }: BotaoProps) {
   const classes = [BASE, VARIANTES[variante], TAMANHOS[tamanho], className].filter(Boolean).join(" ");
-  if (href) return <Link href={href} className={classes}>{resto.children}</Link>;
+  if (href) return <Link href={href} className={classes} aria-label={resto["aria-label"]}>{resto.children}</Link>;
   return <button type={type} className={classes} {...resto} />;
 }
