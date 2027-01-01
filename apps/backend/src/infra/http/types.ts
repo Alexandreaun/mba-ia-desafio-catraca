@@ -1,3 +1,5 @@
+import type { Actor } from "@/domain/access/actor.vo";
+
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type HttpRequest = {
@@ -7,7 +9,8 @@ export type HttpRequest = {
   query: Record<string, string | string[] | undefined>;
   body: unknown;
   headers: Record<string, string | string[] | undefined>;
-  user?: { id: string; isAdmin: boolean };
+  /** Set by the auth middleware when a valid bearer token was sent. */
+  user?: Actor;
 };
 
 export type HttpResponse = {

@@ -62,24 +62,36 @@ wait_for_pg() {
 
 ensure_database() {
     [ "$HAS_DB" = "true" ] || return 0
+    local base
     case "$APP_PG_MODE" in
-        reuse|brew) APP_DB_URL="postgres://${USER}@127.0.0.1:${APP_PG_PORT}/${APP_DB_NAME}"; create_db_as_local_user ;;
-        docker) APP_DB_URL="postgres://postgres:postgres@127.0.0.1:${APP_PG_PORT}/${APP_DB_NAME}"; create_db_as_postgres_pwd ;;
+        reuse|brew) base="postgres://${USER}@127.0.0.1:${APP_PG_PORT}" ;;
+        docker) base="postgres://postgres:postgres@127.0.0.1:${APP_PG_PORT}" ;;
         *) die "unknown APP_PG_MODE=${APP_PG_MODE}" ;;
     esac
-    log "Database ready: ${APP_DB_NAME}."
+    APP_DB_URL="${base}/${APP_DB_NAME}"
+    APP_TEST_DB_URL="${base}/${APP_TEST_DB_NAME}"
+    create_db "$APP_DB_NAME"
+    create_db "$APP_TEST_DB_NAME"
+    log "Databases ready: ${APP_DB_NAME}, ${APP_TEST_DB_NAME}."
+}
+
+create_db() {
+    case "$APP_PG_MODE" in
+        reuse|brew) create_db_as_local_user "$1" ;;
+        docker) create_db_as_postgres_pwd "$1" ;;
+    esac
 }
 
 create_db_as_local_user() {
     psql -h 127.0.0.1 -p "$APP_PG_PORT" -U "$USER" -d postgres -tAc \
-        "SELECT 1 FROM pg_database WHERE datname='${APP_DB_NAME}'" 2>/dev/null | grep -q 1 && return 0
-    createdb -h 127.0.0.1 -p "$APP_PG_PORT" -U "$USER" "$APP_DB_NAME"
+        "SELECT 1 FROM pg_database WHERE datname='$1'" 2>/dev/null | grep -q 1 && return 0
+    createdb -h 127.0.0.1 -p "$APP_PG_PORT" -U "$USER" "$1"
 }
 
 create_db_as_postgres_pwd() {
     PGPASSWORD=postgres psql -h 127.0.0.1 -p "$APP_PG_PORT" -U postgres -d postgres -tAc \
-        "SELECT 1 FROM pg_database WHERE datname='${APP_DB_NAME}'" 2>/dev/null | grep -q 1 && return 0
-    PGPASSWORD=postgres createdb -h 127.0.0.1 -p "$APP_PG_PORT" -U postgres "$APP_DB_NAME"
+        "SELECT 1 FROM pg_database WHERE datname='$1'" 2>/dev/null | grep -q 1 && return 0
+    PGPASSWORD=postgres createdb -h 127.0.0.1 -p "$APP_PG_PORT" -U postgres "$1"
 }
 
 is_label_alive() {
@@ -101,15 +113,30 @@ resolve_ports() {
     export APP_BACKEND_PORT APP_WEB_PORT
 }
 
+resolve_jwt_secret() {
+    APP_JWT_SECRET="$(app_resolve_jwt_secret)"
+    [ "${#APP_JWT_SECRET}" -ge 32 ] || die "AUTH_JWT_SECRET must have at least 32 characters, got ${#APP_JWT_SECRET}."
+}
+
 write_backend_env() {
     local block
     block="PORT=${APP_BACKEND_PORT}
-LOG_LEVEL=info"
+LOG_LEVEL=info
+AUTH_JWT_SECRET=${APP_JWT_SECRET}"
     if [ "$HAS_DB" = "true" ]; then
         block="${block}
 DATABASE_URL=${APP_DB_URL}"
     fi
-    app_write_env_keys "$PROJECT_DIR/apps/backend/.env" '^(PORT|LOG_LEVEL|DATABASE_URL)=' "$block"
+    app_write_env_keys "$PROJECT_DIR/apps/backend/.env" '^(PORT|LOG_LEVEL|DATABASE_URL|AUTH_JWT_SECRET)=' "$block"
+}
+
+write_backend_test_env() {
+    [ "$HAS_DB" = "true" ] || return 0
+    local block
+    block="LOG_LEVEL=error
+AUTH_JWT_SECRET=${APP_JWT_SECRET}
+DATABASE_URL=${APP_TEST_DB_URL}"
+    app_write_env_keys "$PROJECT_DIR/apps/backend/.env.test" '^(LOG_LEVEL|DATABASE_URL|AUTH_JWT_SECRET)=' "$block"
 }
 
 write_web_env() {
@@ -117,8 +144,9 @@ write_web_env() {
     local block
     block="PORT=${APP_WEB_PORT}
 BACKEND_INTERNAL_URL=http://localhost:${APP_BACKEND_PORT}
-NEXT_PUBLIC_WEB_BASE_URL=http://localhost:${APP_WEB_PORT}"
-    app_write_env_keys "$PROJECT_DIR/apps/web/.env.local" '^(PORT|BACKEND_INTERNAL_URL|NEXT_PUBLIC_WEB_BASE_URL)=' "$block"
+NEXT_PUBLIC_WEB_BASE_URL=http://localhost:${APP_WEB_PORT}
+AUTH_JWT_SECRET=${APP_JWT_SECRET}"
+    app_write_env_keys "$PROJECT_DIR/apps/web/.env.local" '^(PORT|BACKEND_INTERNAL_URL|NEXT_PUBLIC_WEB_BASE_URL|AUTH_JWT_SECRET)=' "$block"
 }
 
 install_npm_deps() {
@@ -133,6 +161,12 @@ run_prisma() {
     [ "$HAS_DB" = "true" ] || return 0
     npm --workspace @catraca/backend run prisma:generate --silent > /dev/null
     (cd "$PROJECT_DIR/apps/backend" && DATABASE_URL="$APP_DB_URL" npx prisma migrate deploy)
+    (cd "$PROJECT_DIR/apps/backend" && DATABASE_URL="$APP_TEST_DB_URL" npx prisma migrate deploy)
+}
+
+run_seed() {
+    [ "$HAS_DB" = "true" ] || return 0
+    DATABASE_URL="$APP_DB_URL" npm --workspace @catraca/backend run seed --silent
 }
 
 start_detached() {
@@ -190,10 +224,13 @@ require_startup_commands
 ensure_postgres
 ensure_database
 resolve_ports
+resolve_jwt_secret
 write_backend_env
+write_backend_test_env
 write_web_env
 install_npm_deps
 run_prisma
+run_seed
 start_backend
 wait_for_ready "http://localhost:${APP_BACKEND_PORT}/health" "$APP_BACKEND_PORT" "backend"
 start_web

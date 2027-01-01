@@ -24,6 +24,7 @@ fi
 
 APP_PG_PORT=5432
 APP_DB_NAME="catraca_${APP_SUFFIX}"
+APP_TEST_DB_NAME="${APP_DB_NAME}_test"
 
 app_read_env_key() {
     local file="$1"
@@ -106,5 +107,17 @@ app_write_env_keys() {
     rm -f "$tmp"
 }
 
-export APP_SUFFIX APP_OFFSET APP_PG_PORT APP_DB_NAME PROJECT_DIR PIDS_DIR
+# The backend signs session tokens and the web verifies them, so both must share
+# one secret. Generated once and reused from apps/backend/.env afterwards.
+app_resolve_jwt_secret() {
+    local existing
+    existing="$(app_read_env_key "$PROJECT_DIR/apps/backend/.env" "AUTH_JWT_SECRET" || true)"
+    if [ "${#existing}" -ge 32 ]; then
+        echo "$existing"
+        return 0
+    fi
+    node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))'
+}
+
+export APP_SUFFIX APP_OFFSET APP_PG_PORT APP_DB_NAME APP_TEST_DB_NAME PROJECT_DIR PIDS_DIR
 echo "[resolve-env] branch=${_APP_BRANCH} suffix=${APP_SUFFIX} offset=${APP_OFFSET} db=${APP_DB_NAME}"
